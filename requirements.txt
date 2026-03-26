@@ -1,0 +1,17 @@
+# Build Your Own AI Agent - Python Dependencies
+# Install with: pip install -r requirements.txt
+
+# Web framework
+flask>=2.3.0
+flask-cors>=4.0.0
+
+# OpenAI SDK for AI agent implementations
+openai>=1.0.0
+
+# Optional: For enhanced demos
+# python-dotenv>=1.0.0  # Load .env files
+
+# Additional libraries used across chapters
+beautifulsoup4>=4.12.0
+requests>=2.31.0
+Pillow>=10.0.0

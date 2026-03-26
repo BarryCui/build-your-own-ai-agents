@@ -1,0 +1,670 @@
+"""
+Chapter 4: Coding Agent
+=========================
+
+An AI agent that can write, execute, and debug code.
+
+This chapter covers:
+- Generating code from natural language descriptions
+- Safely executing Python code
+- Capturing and parsing output
+- Handling errors and retries
+- Running test cases against generated code
+
+This is the foundation for tools like GitHub Copilot and
+the advanced code interpreter features in ChatGPT.
+
+Usage:
+    python code.py
+
+Requirements:
+    pip install openai
+
+Environment Variables:
+    OPENAI_API_KEY - Your OpenAI API key
+"""
+
+import os
+import sys
+import io
+import json
+import traceback
+import signal
+from contextlib import contextmanager, redirect_stdout, redirect_stderr
+from typing import Dict, List, Tuple, Optional, Any
+
+# OpenAI for code generation
+try:
+    from openai import OpenAI
+    OPENAI_AVAILABLE = True
+except ImportError:
+    OPENAI_AVAILABLE = False
+    print("Warning: OpenAI not installed. Running in demo mode.")
+
+# ============================================
+# Configuration
+# ============================================
+
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "YOUR_API_KEY_HERE")
+client = OpenAI(api_key=OPENAI_API_KEY) if OPENAI_AVAILABLE and OPENAI_API_KEY != "YOUR_API_KEY_HERE" else None
+
+# Execution limits
+EXECUTION_TIMEOUT = 5  # seconds
+MAX_OUTPUT_LENGTH = 2000  # characters
+
+# ============================================
+# Safe Code Execution
+# ============================================
+
+class ExecutionTimeout(Exception):
+    """Raised when code execution times out."""
+    pass
+
+
+class ExecutionError(Exception):
+    """Raised when code execution fails."""
+    def __init__(self, error_type: str, message: str, traceback: str = ""):
+        self.error_type = error_type
+        self.message = message
+        self.traceback = traceback
+        super().__init__(message)
+
+
+def timeout_handler(signum, frame):
+    """Signal handler for timeout."""
+    raise ExecutionTimeout("Execution timed out. Your code took too long to run.")
+
+
+@contextmanager
+def execution_context():
+    """
+    Context manager for code execution with output capture.
+    
+    Redirects stdout/stderr to capture print statements and errors.
+    """
+    old_stdout = sys.stdout
+    old_stderr = sys.stderr
+    
+    sys.stdout = captured_stdout = io.StringIO()
+    sys.stderr = captured_stderr = io.StringIO()
+    
+    try:
+        yield captured_stdout, captured_stderr
+    finally:
+        sys.stdout = old_stdout
+        sys.stderr = old_stderr
+
+
+def is_code_request(text: str) -> bool:
+    """Check if the input looks like a code request, not a general question."""
+    code_indicators = ['def ', 'class ', 'import ', 'print(', 'function ', 'var ', 'let ', 'const ',
+                       'if ', 'for ', 'while ', 'return ', 'else ', '===', '==', '+=', '-=',
+                       '()', '{', '}', '=>', '->', '->']
+    return any(indicator in text for indicator in code_indicators)
+
+def safe_exec(code: str, timeout: int = EXECUTION_TIMEOUT) -> Dict[str, Any]:
+    """
+    Safely execute Python code and capture output.
+    
+    This is a SIMPLIFIED sandbox. For production use, consider:
+    - Docker containers
+    - AWS Lambda
+    - RestrictedPython library
+    
+    Args:
+        code: Python code to execute
+        timeout: Maximum execution time in seconds
+    
+    Returns:
+        Dict with 'success', 'output', 'error', 'return_value'
+    """
+    result = {
+        'success': False,
+        'output': '',
+        'error': None,
+        'return_value': None
+    }
+    
+    # Set up timeout
+    if hasattr(signal, 'SIGALRM'):
+        old_handler = signal.signal(signal.SIGALRM, timeout_handler)
+        signal.alarm(timeout)
+    
+    try:
+        # Capture stdout and stderr
+        with execution_context() as (stdout, stderr):
+            try:
+                # Try to compile first (catches syntax errors)
+                compiled = compile(code, '<generated>', 'exec')
+                
+                # Execute the code
+                exec(compiled, {})
+                
+            except SyntaxError as e:
+                raise ExecutionError(
+                    "SyntaxError",
+                    f"Line {e.lineno}: {e.msg}",
+                    traceback.format_exc()
+                )
+            
+            except NameError as e:
+                raise ExecutionError(
+                    "NameError",
+                    str(e),
+                    traceback.format_exc()
+                )
+            
+            except TypeError as e:
+                raise ExecutionError(
+                    "TypeError",
+                    str(e),
+                    traceback.format_exc()
+                )
+            
+            except ValueError as e:
+                raise ExecutionError(
+                    "ValueError",
+                    str(e),
+                    traceback.format_exc()
+                )
+            
+            except ZeroDivisionError as e:
+                raise ExecutionError(
+                    "ZeroDivisionError",
+                    "Division by zero",
+                    traceback.format_exc()
+                )
+            
+            except Exception as e:
+                # Catch other exceptions
+                error_type = type(e).__name__
+                raise ExecutionError(
+                    error_type,
+                    str(e),
+                    traceback.format_exc()
+                )
+        
+        # Get captured output
+        output = stdout.getvalue()
+        error_output = stderr.getvalue()
+        
+        result['success'] = True
+        result['output'] = (output + error_output)[:MAX_OUTPUT_LENGTH]
+        
+    except ExecutionTimeout:
+        result['error'] = {
+            'type': 'Timeout',
+            'message': f'Execution timed out after {timeout} seconds'
+        }
+    
+    except ExecutionError as e:
+        result['error'] = {
+            'type': e.error_type,
+            'message': e.message,
+            'traceback': e.traceback[:500]
+        }
+    
+    except Exception as e:
+        result['error'] = {
+            'type': 'UnknownError',
+            'message': str(e),
+            'traceback': traceback.format_exc()[:500]
+        }
+    
+    finally:
+        # Cancel alarm
+        if hasattr(signal, 'SIGALRM'):
+            signal.alarm(0)
+            signal.signal(signal.SIGALRM, old_handler)
+    
+    return result
+
+
+def execute_function(code: str, function_name: str, *args) -> Dict[str, Any]:
+    """
+    Execute a specific function in the code and return its result.
+    
+    Args:
+        code: Python code containing the function
+        function_name: Name of the function to call
+        *args: Arguments to pass to the function
+    
+    Returns:
+        Dict with function result or error
+    """
+    result = {
+        'success': False,
+        'result': None,
+        'output': '',
+        'error': None
+    }
+    
+    # Create a namespace for the function
+    namespace = {}
+    
+    with execution_context() as (stdout, stderr):
+        try:
+            # Execute the code (defines the function)
+            exec(code, namespace)
+            
+            # Get the function
+            if function_name not in namespace:
+                raise ExecutionError(
+                    "NameError",
+                    f"Function '{function_name}' not found in code"
+                )
+            
+            func = namespace[function_name]
+            
+            # Call the function
+            func_result = func(*args)
+            
+            result['success'] = True
+            result['result'] = repr(func_result)
+            result['output'] = stdout.getvalue()
+        
+        except ExecutionError:
+            raise
+        
+        except Exception as e:
+            raise ExecutionError(
+                type(e).__name__,
+                str(e),
+                traceback.format_exc()
+            )
+    
+    return result
+
+
+# ============================================
+# Code Generation with LLM
+# ============================================
+
+CODE_GENERATION_PROMPT = """You are a Python code generator. Write clean, working Python code based on the user's request.
+
+Requirements:
+- Write only Python code (no markdown, no explanations)
+- Include helpful comments
+- Handle edge cases
+- Use clear variable names
+- Keep functions focused and simple
+
+User request: {request}
+
+Write the Python code:"""
+
+
+def generate_code(request: str) -> str:
+    """
+    Use the LLM to generate Python code from a natural language request.
+    
+    Args:
+        request: The user's request in natural language
+    
+    Returns:
+        Generated Python code as a string
+    """
+    if not client:
+        return generate_demo_code(request)
+    
+    try:
+        response = client.chat.completions.create(
+            model="gpt-3.5-turbo",
+            messages=[
+                {
+                    "role": "system",
+                    "content": CODE_GENERATION_PROMPT.format(request=request)
+                }
+            ],
+            max_tokens=1000,
+            temperature=0.3  # Lower temperature for more deterministic code
+        )
+        
+        code = response.choices[0].message.content.strip()
+        
+        # Remove markdown code blocks if present
+        if code.startswith('```python'):
+            code = code[7:]
+        elif code.startswith('```'):
+            code = code[3:]
+        if code.endswith('```'):
+            code = code[:-3]
+        
+        return code.strip()
+    
+    except Exception as e:
+        return f"# Error generating code: {e}"
+
+
+def generate_demo_code(request: str) -> str:
+    """
+    Generate demo code when no API key is available.
+    
+    Uses simple pattern matching to provide relevant examples.
+    """
+    request_lower = request.lower()
+    
+    if 'prime' in request_lower:
+        return '''def is_prime(n):
+    """Check if a number is prime."""
+    if n < 2:
+        return False
+    for i in range(2, int(n**0.5) + 1):
+        if n % i == 0:
+            return False
+    return True
+
+# Test the function
+for num in [2, 17, 100, 23, 1]:
+    print(f"is_prime({num}) = {is_prime(num)}")'''
+
+    elif 'fibonacci' in request_lower:
+        return '''def fibonacci(n):
+    """Generate first n Fibonacci numbers."""
+    if n <= 0:
+        return []
+    elif n == 1:
+        return [0]
+    
+    fib = [0, 1]
+    for i in range(2, n):
+        fib.append(fib[i-1] + fib[i-2])
+    return fib
+
+# Generate first 10 Fibonacci numbers
+result = fibonacci(10)
+print(f"Fibonacci(10): {result}")'''
+
+    elif 'sort' in request_lower:
+        return '''def quicksort(arr):
+    """Sort a list using the quicksort algorithm."""
+    if len(arr) <= 1:
+        return arr
+    
+    pivot = arr[len(arr) // 2]
+    left = [x for x in arr if x < pivot]
+    middle = [x for x in arr if x == pivot]
+    right = [x for x in arr if x > pivot]
+    
+    return quicksort(left) + middle + quicksort(right)
+
+# Test sorting
+unsorted = [64, 34, 25, 12, 22, 11, 90]
+sorted_list = quicksort(unsorted)
+print(f"Sorted: {sorted_list}")'''
+
+    elif 'palindrome' in request_lower:
+        return '''def is_palindrome(s):
+    """Check if a string is a palindrome."""
+    # Remove spaces and convert to lowercase
+    s = s.replace(" ", "").lower()
+    return s == s[::-1]
+
+# Test palindromes
+test_strings = ["racecar", "hello", "A man a plan a canal Panama"]
+for s in test_strings:
+    result = is_palindrome(s)
+    print(f'is_palindrome("{s}") = {result}")'''
+
+    else:
+        return f'''# Demo code for: {request}
+# (This is a placeholder - set OPENAI_API_KEY for actual code generation)
+
+def solution():
+    # TODO: Implement solution for: {request}
+    pass
+
+print("Hello from the solution!")
+solution()'''
+
+
+# ============================================
+# Code Agent Main Function
+# ============================================
+
+def is_code_request(request: str) -> bool:
+    """
+    Detect if a request is asking for code generation.
+    
+    Checks for common coding-related keywords and patterns.
+    Returns True if the request appears to be a coding task,
+    False if it seems like general conversation.
+    """
+    request_lower = request.lower().strip()
+    
+    # Short inputs are likely not coding requests
+    if len(request_lower) < 3:
+        return False
+    
+    # Common coding keywords and patterns
+    coding_keywords = [
+        'write', 'code', 'function', 'program', 'script', 'class',
+        'algorithm', 'implement', 'create', 'build', 'generate',
+        'python', 'javascript', 'java', 'c++', 'ruby', 'golang',
+        'return', 'def ', 'for ', 'while ', 'if ', 'else', 'import',
+        'sort', 'search', 'reverse', 'filter', 'map', 'reduce',
+        'fibonacci', 'prime', 'palindrome', 'factorial', 'recursive',
+        'list', 'dict', 'array', 'string', 'number', 'integer',
+        'loop', 'iterate', 'recursion', 'binary', 'tree', 'graph',
+        'sql', 'database', 'query', 'api', 'http', 'json', 'xml',
+        'test', 'debug', 'fix', 'error', 'bug', 'exception',
+        'calculate', 'compute', 'math', 'equation', 'formula'
+    ]
+    
+    # Check if any coding keyword appears in the request
+    for keyword in coding_keywords:
+        if keyword in request_lower:
+            return True
+    
+    # Check for code-like patterns (e.g., "def x(", "for i in", etc.)
+    code_patterns = [
+        'def ', 'class ', 'import ', 'from ', 'if __name__',
+        '()', '[]', '{}', '=>', '->', '::', '!=', '==',
+        'print(', 'return ', 'print('
+    ]
+    for pattern in code_patterns:
+        if pattern in request_lower:
+            return True
+    
+    return False
+
+
+def run_coding_agent(request: str, execute: bool = True) -> Dict[str, Any]:
+    """
+    Main coding agent: generates and optionally executes code.
+    
+    Args:
+        request: Natural language description of what to code
+        execute: Whether to run the generated code
+    
+    Returns:
+        Dict with 'code', 'execution_result', and 'explanation'
+    """
+    print(f"\n💻 Processing request: {request}")
+    
+    # Gracefully handle non-code input
+    if not is_code_request(request):
+        print("ℹ️  This doesn't appear to be a coding request. Returning helpful message.")
+        return {
+            'code': f"# This appears to be a general conversation, not a coding request.\n# Please ask me to write, generate, or implement code.\n\n# Example coding requests:\n# - 'Write a function to check if a number is prime'\n# - 'Create a Python class for a bank account'\n# - 'Generate code to sort a list of numbers'\n# - 'Implement a Fibonacci sequence generator'",
+            'execution': {
+                'success': True,
+                'output': 'ℹ️  I can only execute coding requests. Please ask me to write or generate code.',
+                'error': None
+            },
+            'success': True,
+            'error': None,
+            'not_code_request': True
+        }
+    
+    # Step 1: Generate code
+    print("📝 Generating code...")
+    code = generate_code(request)
+    print(f"✅ Code generated ({len(code)} chars)")
+    
+    result = {
+        'code': code,
+        'execution': None,
+        'success': True,
+        'error': None
+    }
+    
+    # Step 2: Execute if requested
+    if execute:
+        print("🚀 Executing code...")
+        exec_result = safe_exec(code)
+        result['execution'] = exec_result
+        
+        if not exec_result['success']:
+            result['success'] = False
+            result['error'] = exec_result['error']
+            print(f"❌ Execution failed: {exec_result['error']}")
+        else:
+            print(f"✅ Execution successful")
+            if exec_result['output']:
+                print(f"📤 Output: {exec_result['output'][:200]}")
+    
+    return result
+
+
+def format_code_result(result: Dict) -> str:
+    """
+    Format the coding agent result for display.
+    """
+    # Handle non-code input gracefully
+    if result.get('not_code_request'):
+        return (
+            "ℹ️ **Not a Coding Request**\n\n"
+            "This appears to be general conversation rather than a coding task. "
+            "I'm a coding agent — I can help you:\n\n"
+            "• Write functions (e.g., 'Write a function to check if a number is prime')\n"
+            "• Generate algorithms (e.g., 'Implement quicksort in Python')\n"
+            "• Create classes (e.g., 'Create a BankAccount class with deposit/withdraw')\n"
+            "• Debug code (e.g., 'Fix the bug in this code...')\n"
+            "• Write scripts (e.g., 'Write a script to rename all files in a folder')\n\n"
+            "Please ask me to write, generate, or implement code!\n"
+        )
+    
+    output = "📝 **Generated Code:**\n"
+    output += "```python\n"
+    output += result['code']
+    output += "\n```\n"
+    
+    if result['execution']:
+        exec_result = result['execution']
+        
+        if exec_result['success']:
+            output += "\n✅ **Execution Successful!**\n"
+            if exec_result['output']:
+                output += "\n📤 **Output:**\n"
+                output += "```\n"
+                output += exec_result['output']
+                output += "```\n"
+        else:
+            output += "\n❌ **Execution Failed:**\n"
+            error = exec_result['error']
+            output += f"**{error['type']}**: {error['message']}\n"
+            if error.get('traceback'):
+                output += "\n```\n"
+                output += error['traceback']
+                output += "\n```\n"
+    
+    return output
+
+
+# ============================================
+# Interactive Coding Chat
+# ============================================
+
+def coding_chat_loop():
+    """Run an interactive coding agent in the terminal."""
+    
+    print("=" * 60)
+    print("💻 Coding Agent - Chapter 4 Demo")
+    print("=" * 60)
+    print()
+    print("I can write and run Python code for you!")
+    print()
+    print("Examples:")
+    print("  - Write a function to check if a number is prime")
+    print("  - Generate the first 10 Fibonacci numbers")
+    print("  - Sort a list using quicksort")
+    print("  - Check if a string is a palindrome")
+    print()
+    print("Type 'quit' to exit.")
+    print()
+    
+    if not client:
+        print("⚠️  Note: Running in DEMO mode (no API key)")
+        print("    Set OPENAI_API_KEY for real code generation")
+        print()
+    
+    while True:
+        print()
+        request = input("What would you like me to code? ")
+        
+        if request.lower() in ['quit', 'exit', 'q']:
+            print("\nGoodbye! 👋")
+            break
+        
+        if not request.strip():
+            continue
+        
+        result = run_coding_agent(request)
+        print("\n" + format_code_result(result))
+
+
+# ============================================
+# coding_agent - The main function for this chapter
+# ============================================
+
+def coding_agent(code: str) -> str:
+    """
+    Coding Agent - executes Python code and returns output.
+    Actually runs the code using exec() with safety limits.
+    
+    Args:
+        code: Python code to execute
+    
+    Returns:
+        Execution result with output or error
+    """
+    # Check if input looks like code
+    if not is_code_request(code):
+        return "ℹ️ This doesn't look like code. Try: print(2+2)"
+
+    print(f"💻 Executing code ({len(code)} chars)...", flush=True)
+    
+    # Check if input looks like code
+    if not is_code_request(code):
+        return "ℹ️ This doesn't look like code. Try: print(2+2)"
+    
+    result = safe_exec(code)
+    
+    if result['success']:
+        output = result.get('output', '')
+        error = result.get('error', '')
+        formatted = format_code_result({
+            'code': code,
+            'execution': result,
+            'success': True,
+            'error': None
+        })
+        return f"✅ Execution successful\n\n📤 Output:\n{output}\n\n{formatted}"
+    else:
+        return f"❌ Execution failed: {result['error']}"
+
+
+# ============================================
+# Run
+# ============================================
+
+if __name__ == "__main__":
+    import sys
+    
+    if len(sys.argv) > 1:
+        code = " ".join(sys.argv[1:])
+        result = coding_agent(code)
+        print(result)
+    else:
+        coding_chat_loop()

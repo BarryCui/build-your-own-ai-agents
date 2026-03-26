@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 3 Demo: Browser Agent | Build Your Own AI Agent</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🤖</div>
+        <span>Build Your Own AI Agent</span>
+      </a>
+      <nav class="nav">
+        <a href="/" class="github-btn">← Back to Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="padding-top: 120px; padding-bottom: 4rem; min-height: 100vh;">
+    <div class="container">
+      <div style="max-width: 900px; margin: 0 auto;">
+        <!-- Demo Header -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+          <div style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--accent-cyan); font-size: 0.9rem; margin-bottom: 0.75rem;">
+            <span>Chapter 3</span>
+            <span style="color: var(--text-tertiary);">•</span>
+            <span>Browser Automation Agent</span>
+          </div>
+          <h1 style="font-size: 2rem; margin-bottom: 0.75rem;">🌐 Live Demo</h1>
+          <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto;">
+            See the browser agent in action! Search for topics and watch it navigate the web.
+          </p>
+        </div>
+        
+        <!-- Demo Container -->
+        <div id="browserDemo"></div>
+        
+        <!-- Info Box -->
+        <div style="margin-top: 2rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+          <h3 style="font-size: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>💡</span> How Browser Agents Work
+          </h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-cyan); margin-bottom: 0.5rem;">1. Search</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                Agent constructs a search query and queries a search engine for relevant pages.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-cyan); margin-bottom: 0.5rem;">2. Navigate</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                Agent fetches HTML from promising URLs and parses out meaningful content.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-cyan); margin-bottom: 0.5rem;">3. Extract</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                BeautifulSoup extracts titles, text, links, and images from raw HTML.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-cyan); margin-bottom: 0.5rem;">4. Summarize</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                LLM analyzes the extracted content and generates a human-readable summary.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    class BrowserDemo {
+      constructor(containerId) {
+        this.container = document.getElementById(containerId);
+        if (this.container) this.init();
+      }
+      
+      init() {
+        this.container.innerHTML = `
+          <div class="demo-container">
+            <div class="demo-header">
+              <h3><span style="font-size: 1.5rem;">🌐</span> Browser Agent</h3>
+              <div class="demo-status">
+                <span class="dot"></span>
+                Live Demo
+              </div>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+              <div class="message assistant">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                  Hi! I'm a browser automation agent. I can search the web and browse pages for you! Try asking me to find something online.
+                </div>
+              </div>
+            </div>
+            <div class="chat-input-area">
+              <div class="api-notice">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span>Demo mode - shows simulated browsing. Set OPENAI_API_KEY for real web search.</span>
+              </div>
+              <div class="chat-input-wrapper">
+                <input type="text" class="chat-input" id="chatInput" placeholder="Try: Find news about AI" autocomplete="off">
+                <button class="send-btn" id="sendBtn">
+                  Search
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        this.messagesContainer = document.getElementById('chatMessages');
+        this.inputField = document.getElementById('chatInput');
+        this.sendBtn = document.getElementById('sendBtn');
+        
+        this.sendBtn.addEventListener('click', () => this.sendMessage());
+        this.inputField.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            this.sendMessage();
+          }
+        });
+      }
+      
+      scrollToBottom() {
+        this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+      }
+      
+      escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+      
+      addMessage(role, content) {
+        const avatar = role === 'user' ? '👤' : '🤖';
+        const messageEl = document.createElement('div');
+        messageEl.className = `message ${role}`;
+        messageEl.innerHTML = `
+          <div class="message-avatar">${avatar}</div>
+          <div class="message-content">${content}</div>
+        `;
+        this.messagesContainer.appendChild(messageEl);
+        this.scrollToBottom();
+      }
+      
+      addSearchProgress(query) {
+        const msgEl = document.createElement('div');
+        msgEl.className = 'message assistant';
+        msgEl.id = 'searchProgress';
+        msgEl.innerHTML = `
+          <div class="message-avatar">🤖</div>
+          <div class="message-content">
+            <div class="search-progress">
+              <div class="search-step">
+                <span class="step-icon">🔍</span>
+                <span>Searching for: <strong>"${this.escapeHtml(query)}"</strong></span>
+              </div>
+              <div class="search-step processing">
+                <span class="step-icon">🌐</span>
+                <span>Navigating to results...</span>
+              </div>
+              <div class="search-step pending">
+                <span class="step-icon">📄</span>
+                <span>Extracting content...</span>
+              </div>
+            </div>
+          </div>
+        `;
+        this.messagesContainer.appendChild(msgEl);
+        this.scrollToBottom();
+        
+        return msgEl;
+      }
+      
+      updateSearchProgress(element, stepIndex) {
+        const steps = element.querySelectorAll('.search-step');
+        steps.forEach((step, i) => {
+          if (i < stepIndex) {
+            step.classList.remove('processing', 'pending');
+            step.classList.add('complete');
+            step.querySelector('.step-icon').textContent = '✅';
+          } else if (i === stepIndex) {
+            step.classList.remove('pending');
+            step.classList.add('processing');
+          }
+        });
+      }
+      
+      showTyping() {
+        const typingEl = document.createElement('div');
+        typingEl.className = 'message assistant';
+        typingEl.id = 'typingIndicator';
+        typingEl.innerHTML = `
+          <div class="message-avatar">🤖</div>
+          <div class="message-content">
+            <div class="typing-indicator">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        `;
+        this.messagesContainer.appendChild(typingEl);
+        this.scrollToBottom();
+      }
+      
+      hideTyping() {
+        const typing = document.getElementById('typingIndicator');
+        if (typing) typing.remove();
+      }
+      
+      getMockSearchResponse(query) {
+        const results = [
+          {
+            title: `Latest News About ${query}`,
+            url: 'https://techcrunch.com/ai-news',
+            snippet: `Discover the most recent developments in artificial intelligence, including breakthroughs in machine learning and new AI product launches.`
+          },
+          {
+            title: `${query} - Wikipedia`,
+            url: 'https://en.wikipedia.org/wiki/Artificial_intelligence',
+            snippet: `Artificial intelligence (AI) is the intelligence of machines or software, as opposed to the intelligence of humans or animals.`
+          },
+          {
+            title: `Understanding ${query} for Beginners`,
+            url: 'https://blog.google/ai',
+            snippet: `A comprehensive guide to understanding how AI works, from basic concepts to advanced applications in everyday life.`
+          }
+        ];
+        
+        let response = `📊 **Search Results for "${query}"**
+
+`;
+
+        results.forEach((r, i) => {
+          response += `**${i+1}. ${r.title}**
+   🔗 ${r.url}
+   💬 ${r.snippet}
+
+`;
+        });
+
+        response += `---
+
+**📄 Top Result Summary:**
+
+I found some interesting results! The first one from TechCrunch covers the latest AI developments, including new product launches and research breakthroughs. Wikipedia provides a good foundational overview of what AI actually is. Google AI's blog offers beginner-friendly explanations.
+
+Would you like me to elaborate on any of these results?`;
+
+        return response;
+      }
+      
+      async sendMessage() {
+        const message = this.inputField.value.trim();
+        if (!message) return;
+        
+        this.inputField.value = '';
+        this.addMessage('user', message);
+        
+        const progressMsg = this.addSearchProgress(message);
+        
+        await new Promise(r => setTimeout(r, 600));
+        this.updateSearchProgress(progressMsg, 0);
+        
+        await new Promise(r => setTimeout(r, 800));
+        this.updateSearchProgress(progressMsg, 1);
+        
+        await new Promise(r => setTimeout(r, 600));
+        this.updateSearchProgress(progressMsg, 2);
+        
+        progressMsg.remove();
+        
+        const response = this.getMockSearchResponse(message);
+        this.addMessage('assistant', response);
+      }
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      new BrowserDemo('browserDemo');
+    });
+  </script>
+  <style>
+    .search-progress {
+      padding: 0.5rem 0;
+    }
+    .search-step {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 0;
+      font-size: 0.9rem;
+      opacity: 0.5;
+      transition: opacity 0.3s ease;
+    }
+    .search-step.processing {
+      opacity: 1;
+    }
+    .search-step.complete {
+      opacity: 1;
+      color: var(--accent-green);
+    }
+    .search-step .step-icon {
+      font-size: 1rem;
+    }
+    .search-step.pending .step-icon {
+      animation: pulse 1s infinite;
+    }
+  </style>
+</body>
+</html>

@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 10 Demo: Autonomous Agent | Build Your Own AI Agent</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    .demo-container {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .demo-header {
+      padding: 1rem 1.5rem;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .demo-header h3 {
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0;
+    }
+    .execution-log {
+      padding: 1.5rem;
+      max-height: 450px;
+      overflow-y: auto;
+      background: var(--bg-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+    .log-entry {
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.5rem;
+      border-radius: 8px;
+      border-left: 3px solid var(--border);
+      background: var(--bg-secondary);
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateX(-10px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    .log-entry.thinking { border-left-color: #9b59b6; }
+    .log-entry.planning { border-left-color: #3498db; }
+    .log-entry.acting { border-left-color: #2ecc71; }
+    .log-entry.observing { border-left-color: #f39c12; }
+    .log-entry.completed { border-left-color: #27ae60; background: rgba(46, 204, 113, 0.1); }
+    .log-entry.blocked { border-left-color: #e74c3c; background: rgba(231, 76, 60, 0.1); }
+    
+    .log-phase {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.25rem;
+    }
+    .log-entry.thinking .log-phase { color: #9b59b6; }
+    .log-entry.planning .log-phase { color: #3498db; }
+    .log-entry.acting .log-phase { color: #2ecc71; }
+    .log-entry.observing .log-phase { color: #f39c12; }
+    .log-entry.completed .log-phase { color: #27ae60; }
+    .log-entry.blocked .log-phase { color: #e74c3c; }
+    
+    .log-content {
+      color: var(--text-secondary);
+      line-height: 1.5;
+    }
+    .log-result {
+      margin-top: 0.5rem;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--border);
+      color: var(--text-tertiary);
+      font-size: 0.8rem;
+    }
+    .task-input-area {
+      padding: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+    .task-input {
+      width: 100%;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      resize: none;
+      box-sizing: border-box;
+      min-height: 100px;
+    }
+    .task-input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+    .execute-btn {
+      margin-top: 1rem;
+      width: 100%;
+      padding: 1rem;
+      border: none;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: opacity 0.2s;
+    }
+    .execute-btn:hover {
+      opacity: 0.9;
+    }
+    .execute-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .stats-row {
+      display: flex;
+      justify-content: space-around;
+      padding: 1rem;
+      background: var(--bg-tertiary);
+      border-top: 1px solid var(--border);
+    }
+    .stat {
+      text-align: center;
+    }
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--accent-cyan);
+    }
+    .stat-label {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🤖</div>
+        <span>Build Your Own AI Agent</span>
+      </a>
+      <nav class="nav">
+        <a href="/" class="github-btn">← Back to Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Demo Page -->
+  <main style="padding-top: 120px; padding-bottom: 4rem; min-height: 100vh;">
+    <div class="container">
+      <div style="max-width: 800px; margin: 0 auto;">
+        <!-- Demo Header -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+          <div style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--accent-cyan); font-size: 0.9rem; margin-bottom: 0.75rem;">
+            <span>Chapter 10</span>
+            <span style="color: var(--text-tertiary);">•</span>
+            <span>Autonomous Decision Agent</span>
+          </div>
+          <h1 style="font-size: 2rem; margin-bottom: 0.75rem;">🚀 Self-Directed AI</h1>
+          <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto;">
+            Watch an AI autonomously break down complex goals, make decisions, and execute tasks step by step!
+          </p>
+        </div>
+        
+        <!-- Autonomous Agent Demo -->
+        <div class="demo-container">
+          <div class="demo-header">
+            <h3><span style="font-size: 1.5rem;">🚀</span> Autonomous Agent</h3>
+            <span id="statusText" style="font-size: 0.8rem; color: var(--text-tertiary);">Ready</span>
+          </div>
+          
+          <!-- Execution Log -->
+          <div class="execution-log" id="executionLog">
+            <div class="log-entry planning">
+              <div class="log-phase">Ready</div>
+              <div class="log-content">
+                🤖 Autonomous agent initialized. Enter a goal to begin!
+              </div>
+            </div>
+          </div>
+          
+          <!-- Stats -->
+          <div class="stats-row">
+            <div class="stat">
+              <div class="stat-value" id="iterationsCount">0</div>
+              <div class="stat-label">Iterations</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="stepsCompleted">0</div>
+              <div class="stat-label">Steps</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value" id="durationMs">0ms</div>
+              <div class="stat-label">Duration</div>
+            </div>
+          </div>
+          
+          <!-- Task Input -->
+          <div class="task-input-area">
+            <div style="margin-bottom: 1rem; font-size: 0.9rem; color: var(--text-secondary);">
+              Enter a complex goal for the autonomous agent:
+            </div>
+            <textarea class="task-input" id="taskInput" placeholder="e.g., Research and summarize the latest AI news, then create a report...">Research the latest developments in AI and create a summary</textarea>
+            <button class="execute-btn" id="executeBtn" onclick="runAutonomousAgent()">
+              🚀 Execute Autonomously
+            </button>
+          </div>
+        </div>
+        
+        <!-- Info Box -->
+        <div style="margin-top: 2rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+          <h3 style="font-size: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>💡</span> How Autonomous Agents Work
+          </h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+            <div>
+              <h4 style="font-size: 0.9rem; color: #9b59b6; margin-bottom: 0.5rem;">🤔 THINK</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                Analyze the goal and current state to understand what needs to be done.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: #3498db; margin-bottom: 0.5rem;">📋 PLAN</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                Decide on the next specific action to take toward the goal.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: #2ecc71; margin-bottom: 0.5rem;">⚡ ACT</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                Execute the planned action using available tools and capabilities.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: #f39c12; margin-bottom: 0.5rem;">👁️ OBSERVE</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                Check the result and determine if the goal is achieved or more steps are needed.
+              </p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Congratulations Banner -->
+        <div style="margin-top: 2rem; background: linear-gradient(135deg, rgba(0, 212, 255, 0.1), rgba(155, 89, 182, 0.1)); border: 1px solid var(--accent-purple); border-radius: 12px; padding: 2rem; text-align: center;">
+          <h2 style="font-size: 1.5rem; margin-bottom: 1rem;">🏆 Congratulations!</h2>
+          <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto;">
+            You've completed all 10 chapters of the AI Agent tutorial! You now know how to build:
+          </p>
+          <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; margin-top: 1rem;">
+            <span style="padding: 0.3rem 0.8rem; background: var(--bg-secondary); border-radius: 20px; font-size: 0.8rem;">Q&A Bot</span>
+            <span style="padding: 0.3rem 0.8rem; background: var(--bg-secondary); border-radius: 20px; font-size: 0.8rem;">Tool Agent</span>
+            <span style="padding: 0.3rem 0.8rem; background: var(--bg-secondary); border-radius: 20px; font-size: 0.8rem;">Browser Agent</span>
+            <span style="padding: 0.3rem 0.8rem; background: var(--bg-secondary); border-radius: 20px; font-size: 0.8rem;">Coding Agent</span>
+            <span style="padding: 0.3rem 0.8rem; background: var(--bg-secondary); border-radius: 20px; font-size: 0.8rem;">Research Agent</span>
+            <span style="padding: 0.3rem 0.8rem; background: var(--bg-secondary); border-radius: 20px; font-size: 0.8rem;">Multi-Modal Agent</span>
+            <span style="padding: 0.3rem 0.8rem; background: var(--bg-secondary); border-radius: 20px; font-size: 0.8rem;">Memory Agent</span>
+            <span style="padding: 0.3rem 0.8rem; background: var(--bg-secondary); border-radius: 20px; font-size: 0.8rem;">Workflow Agent</span>
+            <span style="padding: 0.3rem 0.8rem; background: var(--bg-secondary); border-radius: 20px; font-size: 0.8rem;">Conversational Agent</span>
+            <span style="padding: 0.3rem 0.8rem; background: var(--bg-secondary); border-radius: 20px; font-size: 0.8rem;">Autonomous Agent</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const executionLog = document.getElementById('executionLog');
+    const taskInput = document.getElementById('taskInput');
+    const executeBtn = document.getElementById('executeBtn');
+    const statusText = document.getElementById('statusText');
+    const iterationsCount = document.getElementById('iterationsCount');
+    const stepsCompleted = document.getElementById('stepsCompleted');
+    const durationMs = document.getElementById('durationMs');
+    
+    let isRunning = false;
+    let startTime = null;
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    function addLogEntry(phase, content, result = null) {
+      const entry = document.createElement('div');
+      entry.className = `log-entry ${phase}`;
+      
+      const phaseLabels = {
+        'thinking': '🤔 THINK',
+        'planning': '📋 PLAN',
+        'acting': '⚡ ACT',
+        'observing': '👁️ OBSERVE',
+        'adapting': '🔄 ADAPT',
+        'completed': '✅ COMPLETED',
+        'blocked': '🚫 BLOCKED',
+        'failed': '❌ FAILED'
+      };
+      
+      let html = `
+        <div class="log-phase">${phaseLabels[phase] || phase.toUpperCase()}</div>
+        <div class="log-content">${escapeHtml(content)}</div>
+      `;
+      
+      if (result) {
+        html += `<div class="log-result">→ ${escapeHtml(result)}</div>`;
+      }
+      
+      entry.innerHTML = html;
+      executionLog.appendChild(entry);
+      executionLog.scrollTop = executionLog.scrollHeight;
+    }
+    
+    function updateStats(iterations, steps, duration) {
+      iterationsCount.textContent = iterations;
+      stepsCompleted.textContent = steps;
+      durationMs.textContent = `${duration}ms`;
+    }
+    
+    async function runAutonomousAgent() {
+      const goal = taskInput.value.trim();
+      if (!goal || isRunning) return;
+      
+      isRunning = true;
+      executeBtn.disabled = true;
+      executeBtn.textContent = '⏳ Executing...';
+      startTime = Date.now();
+      
+      // Clear log
+      executionLog.innerHTML = '';
+      updateStats(0, 0, 0);
+      
+      addLogEntry('planning', `🎯 Goal: ${goal}`);
+      statusText.textContent = 'Starting...';
+      
+      // Simulate autonomous execution with realistic steps
+      const phases = [
+        { phase: 'thinking', content: 'Analyzing goal and planning approach...', delay: 800 },
+        { phase: 'planning', content: 'Breaking down goal into actionable steps...', delay: 600 },
+        { phase: 'acting', content: 'Step 1: Gathering initial information...', result: 'Found 5 relevant sources', delay: 1000 },
+        { phase: 'observing', content: 'Step 1 complete. Evaluating results...', delay: 400 },
+        { phase: 'thinking', content: 'Need more data. Adjusting approach...', delay: 600 },
+        { phase: 'acting', content: 'Step 2: Deep dive into key findings...', result: 'Extracted key insights from sources', delay: 1000 },
+        { phase: 'observing', content: 'Step 2 complete. Synthesizing information...', delay: 400 },
+        { phase: 'acting', content: 'Step 3: Compiling comprehensive summary...', result: 'Report drafted with 4 key sections', delay: 1000 },
+        { phase: 'observing', content: 'Step 3 complete. Final review...', delay: 400 },
+        { phase: 'completed', content: '🎉 Goal achieved! Final report ready.', result: 'Comprehensive summary completed successfully', delay: 500 },
+      ];
+      
+      let stepCount = 0;
+      
+      for (let i = 0; i < phases.length; i++) {
+        const p = phases[i];
+        
+        // Extract action result if present
+        let result = null;
+        if (p.result) {
+          stepCount++;
+          result = p.result;
+        }
+        
+        addLogEntry(p.phase, p.content, result);
+        updateStats(i + 1, stepCount, Date.now() - startTime);
+        
+        // Update status
+        const phaseLabels = {
+          'thinking': 'Thinking...',
+          'planning': 'Planning...',
+          'acting': 'Acting...',
+          'observing': 'Observing...',
+          'completed': 'Complete!'
+        };
+        statusText.textContent = phaseLabels[p.phase] || p.phase;
+        
+        await new Promise(resolve => setTimeout(resolve, p.delay));
+        
+        if (p.phase === 'completed') break;
+      }
+      
+      isRunning = false;
+      executeBtn.disabled = false;
+      executeBtn.textContent = '🚀 Execute Autonomously';
+      statusText.textContent = 'Complete!';
+    }
+  </script>
+</body>
+</html>

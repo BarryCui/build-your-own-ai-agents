@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 9 Demo: Conversational Agent | Build Your Own AI Agent</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    .demo-container {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .demo-header {
+      padding: 1rem 1.5rem;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .demo-header h3 {
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0;
+    }
+    .stats-bar {
+      display: flex;
+      gap: 1rem;
+      padding: 0.75rem 1.5rem;
+      background: var(--bg-primary);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-tertiary);
+    }
+    .stats-bar span {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .stats-bar span strong {
+      color: var(--accent-purple);
+    }
+    .chat-messages {
+      padding: 1.5rem;
+      max-height: 400px;
+      overflow-y: auto;
+      background: var(--bg-primary);
+    }
+    .message {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .message.user {
+      flex-direction: row-reverse;
+    }
+    .message-avatar {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+    .message-content {
+      background: var(--bg-tertiary);
+      padding: 1rem;
+      border-radius: 12px;
+      max-width: 80%;
+      line-height: 1.6;
+      font-size: 0.9rem;
+    }
+    .message.user .message-content {
+      background: rgba(0, 212, 255, 0.15);
+    }
+    .message .context-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      padding: 0.15rem 0.4rem;
+      background: var(--accent-purple);
+      color: white;
+      border-radius: 3px;
+      margin-right: 0.3rem;
+    }
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 0.5rem;
+    }
+    .typing-indicator span {
+      width: 8px;
+      height: 8px;
+      background: var(--text-tertiary);
+      border-radius: 50%;
+      animation: typing 1s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing {
+      0%, 100% { opacity: 0.3; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-4px); }
+    }
+    .chat-input-area {
+      padding: 1.5rem;
+      border-top: 1px solid var(--border);
+    }
+    .suggestions {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      flex-wrap: wrap;
+    }
+    .suggestion-btn {
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .suggestion-btn:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      background: rgba(0, 212, 255, 0.1);
+    }
+    .chat-input-wrapper {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .chat-input {
+      flex: 1;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .chat-input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+    .send-btn {
+      padding: 1rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent-cyan);
+      color: var(--bg-primary);
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .send-btn:hover {
+      opacity: 0.9;
+    }
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🤖</div>
+        <span>Build Your Own AI Agent</span>
+      </a>
+      <nav class="nav">
+        <a href="/" class="github-btn">← Back to Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Demo Page -->
+  <main style="padding-top: 120px; padding-bottom: 4rem; min-height: 100vh;">
+    <div class="container">
+      <div style="max-width: 800px; margin: 0 auto;">
+        <!-- Demo Header -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+          <div style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--accent-cyan); font-size: 0.9rem; margin-bottom: 0.75rem;">
+            <span>Chapter 9</span>
+            <span style="color: var(--text-tertiary);">•</span>
+            <span>Conversational Agent</span>
+          </div>
+          <h1 style="font-size: 2rem; margin-bottom: 0.75rem;">💬 Natural Dialogue</h1>
+          <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto;">
+            Experience multi-turn conversation with context maintenance! Tell the agent something and reference it later.
+          </p>
+        </div>
+        
+        <!-- Chat Demo Container -->
+        <div class="demo-container">
+          <div class="demo-header">
+            <h3><span style="font-size: 1.5rem;">💬</span> Chat Agent</h3>
+            <span style="font-size: 0.8rem; color: var(--text-tertiary);">Context-Aware</span>
+          </div>
+          
+          <!-- Stats Bar -->
+          <div class="stats-bar">
+            <span>Turns: <strong id="turnCount">0</strong></span>
+            <span>Messages: <strong id="msgCount">0</strong></span>
+            <span>Context: <strong id="contextSize">~0</strong> tokens</span>
+          </div>
+          
+          <!-- Chat Messages -->
+          <div class="chat-messages" id="chatMessages">
+            <div class="message assistant">
+              <div class="message-avatar">💬</div>
+              <div class="message-content">
+                Hello! I'm a conversational AI. I'll maintain context across our conversation.
+                <br><br>
+                Try telling me your name or a preference, then ask me about it later — I'll remember!
+                <br><br>
+                Try one of the suggestions below or just chat naturally.
+              </div>
+            </div>
+          </div>
+          
+          <!-- Suggestions -->
+          <div class="chat-input-area">
+            <div class="suggestions">
+              <button class="suggestion-btn" onclick="sendSuggestion('My favorite color is blue.')">Tell my favorite color</button>
+              <button class="suggestion-btn" onclick="sendSuggestion('I\'m planning a trip to Tokyo.')">Share trip plans</button>
+              <button class="suggestion-btn" onclick="sendSuggestion('What is my favorite color?')">Ask about color</button>
+              <button class="suggestion-btn" onclick="sendSuggestion('I love Italian food.')">Share a preference</button>
+            </div>
+            
+            <div class="chat-input-wrapper">
+              <input type="text" class="chat-input" id="chatInput" placeholder="Type a message..." autocomplete="off">
+              <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Info Box -->
+        <div style="margin-top: 2rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+          <h3 style="font-size: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>💡</span> How Context Management Works
+          </h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-purple); margin-bottom: 0.5rem;">1. History Buffer</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                All messages are stored in a conversation history buffer that grows as you chat.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-purple); margin-bottom: 0.5rem;">2. Sliding Window</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                When history gets too long, older messages are trimmed while keeping the most recent context.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-purple); margin-bottom: 0.5rem;">3. Token Limits</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                The system estimates token count to stay within LLM limits while maximizing relevant context.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let conversationHistory = [];
+    let turnCount = 0;
+    let isLoading = false;
+    
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const turnCountEl = document.getElementById('turnCount');
+    const msgCountEl = document.getElementById('msgCount');
+    const contextSizeEl = document.getElementById('contextSize');
+    
+    // Handle Enter key
+    chatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    function updateStats() {
+      turnCountEl.textContent = turnCount;
+      msgCountEl.textContent = conversationHistory.length;
+      // Rough estimate: ~4 chars per token
+      const estTokens = Math.round(conversationHistory.reduce((sum, m) => sum + m.content.length, 0) / 4);
+      contextSizeEl.textContent = `~${estTokens}`;
+    }
+    
+    function addMessage(role, content) {
+      const msg = document.createElement('div');
+      msg.className = `message ${role}`;
+      
+      const avatar = role === 'user' ? '👤' : '💬';
+      
+      // Show context indicator for assistant messages after the first few
+      let contextTag = '';
+      if (role === 'assistant' && conversationHistory.length > 3) {
+        contextTag = '<span class="context-tag">Context</span>';
+      }
+      
+      msg.innerHTML = `
+        <div class="message-avatar">${avatar}</div>
+        <div class="message-content">${contextTag}${escapeHtml(content)}</div>
+      `;
+      chatMessages.appendChild(msg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      
+      conversationHistory.push({ role, content });
+      updateStats();
+    }
+    
+    function showTyping() {
+      const msg = document.createElement('div');
+      msg.className = 'message assistant';
+      msg.id = 'typingIndicator';
+      msg.innerHTML = `
+        <div class="message-avatar">💬</div>
+        <div class="message-content">
+          <div class="typing-indicator">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      `;
+      chatMessages.appendChild(msg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function hideTyping() {
+      const typing = document.getElementById('typingIndicator');
+      if (typing) typing.remove();
+    }
+    
+    async function sendMessage() {
+      const message = chatInput.value.trim();
+      if (!message || isLoading) return;
+      
+      isLoading = true;
+      sendBtn.disabled = true;
+      chatInput.value = '';
+      turnCount++;
+      
+      addMessage('user', message);
+      showTyping();
+      
+      try {
+        const response = await fetch('/api/conversation/9', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            message,
+            history: conversationHistory 
+          })
+        });
+        
+        const data = await response.json();
+        hideTyping();
+        
+        if (data.error) {
+          addMessage('assistant', 'Error: ' + data.error);
+        } else {
+          addMessage('assistant', data.response);
+        }
+      } catch (error) {
+        hideTyping();
+        addMessage('assistant', 'Sorry, there was an error. Make sure the server is running.');
+      }
+      
+      isLoading = false;
+      sendBtn.disabled = false;
+      chatInput.focus();
+    }
+    
+    async function sendSuggestion(text) {
+      chatInput.value = text;
+      await sendMessage();
+    }
+  </script>
+</body>
+</html>

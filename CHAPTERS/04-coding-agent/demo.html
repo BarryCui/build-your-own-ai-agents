@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 4 Demo: Coding Agent | Build Your Own AI Agent</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🤖</div>
+        <span>Build Your Own AI Agent</span>
+      </a>
+      <nav class="nav">
+        <a href="/" class="github-btn">← Back to Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="padding-top: 120px; padding-bottom: 4rem; min-height: 100vh;">
+    <div class="container">
+      <div style="max-width: 900px; margin: 0 auto;">
+        <!-- Demo Header -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+          <div style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--accent-orange); font-size: 0.9rem; margin-bottom: 0.75rem;">
+            <span>Chapter 4</span>
+            <span style="color: var(--text-tertiary);">•</span>
+            <span>Coding Agent</span>
+          </div>
+          <h1 style="font-size: 2rem; margin-bottom: 0.75rem;">💻 Live Demo</h1>
+          <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto;">
+            Ask the coding agent to write and execute Python code for you!
+          </p>
+        </div>
+        
+        <!-- Demo Container -->
+        <div id="codingDemo"></div>
+        
+        <!-- Example Prompts -->
+        <div style="margin-top: 2rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+          <h3 style="font-size: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>💡</span> Try These Prompts
+          </h3>
+          <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+            <button class="example-prompt" data-prompt="Write a function to check if a number is prime">Prime checker</button>
+            <button class="example-prompt" data-prompt="Generate the first 10 Fibonacci numbers">Fibonacci</button>
+            <button class="example-prompt" data-prompt="Sort a list using quicksort">Quicksort</button>
+            <button class="example-prompt" data-prompt="Check if a string is a palindrome">Palindrome</button>
+            <button class="example-prompt" data-prompt="Find the factorial of a number">Factorial</button>
+            <button class="example-prompt" data-prompt="Reverse a string">Reverse string</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    class CodingDemo {
+      constructor(containerId) {
+        this.container = document.getElementById(containerId);
+        this.codeExamples = {
+          'prime': `def is_prime(n):
+    """Check if a number is prime."""
+    if n < 2:
+        return False
+    for i in range(2, int(n**0.5) + 1):
+        if n % i == 0:
+            return False
+    return True
+
+# Test the function
+for num in [2, 17, 100, 23, 1]:
+    print(f"is_prime({num}) = {is_prime(num)}")`,
+          'fibonacci': `def fibonacci(n):
+    """Generate first n Fibonacci numbers."""
+    if n <= 0:
+        return []
+    elif n == 1:
+        return [0]
+    
+    fib = [0, 1]
+    for i in range(2, n):
+        fib.append(fib[i-1] + fib[i-2])
+    return fib
+
+# Generate first 10 Fibonacci numbers
+result = fibonacci(10)
+print(f"Fibonacci(10): {result}")`,
+          'quicksort': `def quicksort(arr):
+    """Sort a list using quicksort."""
+    if len(arr) <= 1:
+        return arr
+    
+    pivot = arr[len(arr) // 2]
+    left = [x for x in arr if x < pivot]
+    middle = [x for x in arr if x == pivot]
+    right = [x for x in arr if x > pivot]
+    
+    return quicksort(left) + middle + quicksort(right)
+
+# Test sorting
+unsorted = [64, 34, 25, 12, 22, 11, 90]
+sorted_list = quicksort(unsorted)
+print(f"Sorted: {sorted_list}")`,
+          'palindrome': `def is_palindrome(s):
+    """Check if a string is a palindrome."""
+    s = s.replace(" ", "").lower()
+    return s == s[::-1]
+
+# Test palindromes
+test_strings = ["racecar", "hello", "A man a plan a canal Panama"]
+for s in test_strings:
+    print(f'is_palindrome("{s}") = {is_palindrome(s)}')`,
+          'factorial': `def factorial(n):
+    """Calculate factorial of n."""
+    if n < 0:
+        return "Error: negative number"
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+
+# Test
+for i in range(8):
+    print(f"factorial({i}) = {factorial(i)}")`,
+          'reverse': `def reverse_string(s):
+    """Reverse a string."""
+    return s[::-1]
+
+# Test
+test = "Hello, World!"
+print(f'Original: "{test}"')
+print(f'Reversed: "{reverse_string(test)}"')`
+        };
+        
+        if (this.container) this.init();
+      }
+      
+      init() {
+        this.container.innerHTML = `
+          <div class="demo-container">
+            <div class="demo-header">
+              <h3><span style="font-size: 1.5rem;">💻</span> Coding Agent</h3>
+              <div class="demo-status">
+                <span class="dot"></span>
+                Live Demo
+              </div>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+              <div class="message assistant">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                  Hi! I'm a coding agent. I can write and execute Python code for you! Try asking me to create a function or algorithm.
+                </div>
+              </div>
+            </div>
+            <div class="chat-input-area">
+              <div class="chat-input-wrapper">
+                <input type="text" class="chat-input" id="chatInput" placeholder="Try: Write a prime checker function" autocomplete="off">
+                <button class="send-btn" id="sendBtn">
+                  Run
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        this.messagesContainer = document.getElementById('chatMessages');
+        this.inputField = document.getElementById('chatInput');
+        this.sendBtn = document.getElementById('sendBtn');
+        
+        this.sendBtn.addEventListener('click', () => this.sendMessage());
+        this.inputField.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            this.sendMessage();
+          }
+        });
+        
+        // Example prompts
+        document.querySelectorAll('.example-prompt').forEach(btn => {
+          btn.addEventListener('click', () => {
+            this.inputField.value = btn.dataset.prompt;
+            this.sendMessage();
+          });
+        });
+      }
+      
+      scrollToBottom() {
+        this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+      }
+      
+      escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+      
+      addMessage(role, content) {
+        const avatar = role === 'user' ? '👤' : '🤖';
+        const messageEl = document.createElement('div');
+        messageEl.className = `message ${role}`;
+        messageEl.innerHTML = `
+          <div class="message-avatar">${avatar}</div>
+          <div class="message-content">${content}</div>
+        `;
+        this.messagesContainer.appendChild(messageEl);
+        this.scrollToBottom();
+      }
+      
+      addCodeBlock(code, output = null) {
+        const messageEl = document.createElement('div');
+        messageEl.className = 'message assistant';
+        
+        let html = `
+          <div class="message-avatar">🤖</div>
+          <div class="message-content">
+            <div class="code-block-wrapper">
+              <div class="code-block-header">
+                <span>Python</span>
+                <button class="copy-code-btn" title="Copy code">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                  </svg>
+                </button>
+              </div>
+              <pre class="code-block"><code>${this.escapeHtml(code)}</code></pre>
+            </div>
+        `;
+        
+        if (output) {
+          html += `
+            <div class="code-output">
+              <div class="code-output-header">Output:</div>
+              <pre>${this.escapeHtml(output)}</pre>
+            </div>
+          `;
+        }
+        
+        html += '</div>';
+        messageEl.innerHTML = html;
+        
+        // Add copy functionality
+        const copyBtn = messageEl.querySelector('.copy-code-btn');
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard.writeText(code);
+          copyBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+          setTimeout(() => {
+            copyBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>';
+          }, 2000);
+        });
+        
+        this.messagesContainer.appendChild(messageEl);
+        this.scrollToBottom();
+      }
+      
+      showTyping() {
+        const typingEl = document.createElement('div');
+        typingEl.className = 'message assistant';
+        typingEl.id = 'typingIndicator';
+        typingEl.innerHTML = `
+          <div class="message-avatar">🤖</div>
+          <div class="message-content">
+            <div style="display: flex; align-items: center; gap: 0.5rem;">
+              <span>Writing code</span>
+              <div class="typing-indicator">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+        `;
+        this.messagesContainer.appendChild(typingEl);
+        this.scrollToBottom();
+      }
+      
+      hideTyping() {
+        const typing = document.getElementById('typingIndicator');
+        if (typing) typing.remove();
+      }
+      
+      detectExample(codeType) {
+        // Map keywords to example codes
+        const keywords = {
+          'prime': 'prime',
+          'is_prime': 'prime',
+          'fibonacci': 'fibonacci',
+          'fib': 'fibonacci',
+          'sort': 'quicksort',
+          'quicksort': 'quicksort',
+          'palindrome': 'palindrome',
+          'factorial': 'factorial',
+          'reverse': 'reverse'
+        };
+        
+        for (const [key, value] of Object.entries(keywords)) {
+          if (codeType.toLowerCase().includes(key)) {
+            return this.codeExamples[value];
+          }
+        }
+        return null;
+      }
+      
+      getMockOutput(code) {
+        // Simulate output for demo
+        if (code.includes('is_prime')) {
+          return `is_prime(2) = True\nis_prime(17) = True\nis_prime(100) = False\nis_prime(23) = True\nis_prime(1) = False`;
+        }
+        if (code.includes('fibonacci')) {
+          return `Fibonacci(10): [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]`;
+        }
+        if (code.includes('quicksort')) {
+          return `Sorted: [11, 12, 22, 25, 34, 64, 90]`;
+        }
+        if (code.includes('is_palindrome')) {
+          return `is_palindrome("racecar") = True\nis_palindrome("hello") = False`;
+        }
+        if (code.includes('factorial')) {
+          return `factorial(0) = 1\nfactorial(1) = 1\nfactorial(5) = 120`;
+        }
+        if (code.includes('reverse_string')) {
+          return `Original: "Hello, World!"\nReversed: "!dlroW ,olleH"`;
+        }
+        return `Code executed successfully!`;
+      }
+      
+      async sendMessage() {
+        const message = this.inputField.value.trim();
+        if (!message) return;
+        
+        this.inputField.value = '';
+        this.addMessage('user', message);
+        this.showTyping();
+        
+        await new Promise(r => setTimeout(r, 800 + Math.random() * 800));
+        
+        this.hideTyping();
+        
+        // Try to find matching example
+        const code = this.detectExample(message);
+        
+        if (code) {
+          this.addCodeBlock(code, this.getMockOutput(code));
+        } else {
+          this.addMessage('assistant', `I generated some code for "${message}". In a real implementation with OpenAI API access, I would write and execute the code here!\n\nTry one of the example prompts above to see the coding agent in action.`);
+        }
+      }
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      new CodingDemo('codingDemo');
+    });
+  </script>
+  <style>
+    .code-block-wrapper {
+      background: #0d1117;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 0.5rem 0;
+    }
+    .code-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.5rem 1rem;
+      background: rgba(255,255,255,0.05);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-size: 0.75rem;
+      color: #8b949e;
+    }
+    .copy-code-btn {
+      background: none;
+      border: none;
+      color: #8b949e;
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    .copy-code-btn:hover {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+    .code-block {
+      padding: 1rem;
+      margin: 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 1.6;
+      overflow-x: auto;
+    }
+    .code-output {
+      background: var(--bg-tertiary);
+      border-top: 1px solid var(--border);
+      padding: 1rem;
+    }
+    .code-output-header {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      margin-bottom: 0.5rem;
+    }
+    .code-output pre {
+      margin: 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--accent-green);
+    }
+    .example-prompt {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 0.4rem 0.9rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .example-prompt:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      transform: translateY(-1px);
+    }
+  </style>
+</body>
+</html>

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 7 Demo: Memory Agent | Build Your Own AI Agent</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    .demo-container {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .demo-header {
+      padding: 1rem 1.5rem;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .demo-header h3 {
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0;
+    }
+    .demo-status {
+      font-size: 0.8rem;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .demo-status .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .chat-messages {
+      padding: 1.5rem;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .message {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .message.user {
+      flex-direction: row-reverse;
+    }
+    .message-avatar {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+    .message-content {
+      background: var(--bg-tertiary);
+      padding: 1rem;
+      border-radius: 12px;
+      max-width: 80%;
+      line-height: 1.6;
+      font-size: 0.9rem;
+    }
+    .message.user .message-content {
+      background: rgba(0, 212, 255, 0.15);
+    }
+    .memory-indicator {
+      font-size: 0.75rem;
+      color: var(--accent-cyan);
+      margin-top: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 0.5rem;
+    }
+    .typing-indicator span {
+      width: 8px;
+      height: 8px;
+      background: var(--text-tertiary);
+      border-radius: 50%;
+      animation: typing 1s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing {
+      0%, 100% { opacity: 0.3; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-4px); }
+    }
+    .chat-input-area {
+      padding: 1.5rem;
+      background: var(--bg-primary);
+      border-top: 1px solid var(--border);
+    }
+    .memory-count {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--bg-secondary);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+    .memory-count span {
+      color: var(--accent-purple);
+      font-weight: 600;
+    }
+    .chat-input-wrapper {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .chat-input {
+      flex: 1;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .chat-input:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+    .send-btn {
+      padding: 1rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      background: var(--accent-cyan);
+      color: var(--bg-primary);
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .send-btn:hover {
+      opacity: 0.9;
+    }
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+    .memory-sidebar {
+      position: fixed;
+      right: 2rem;
+      top: 50%;
+      transform: translateY(-50%);
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem;
+      width: 250px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .memory-sidebar h4 {
+      font-size: 0.85rem;
+      color: var(--accent-purple);
+      margin: 0 0 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .memory-item {
+      padding: 0.5rem;
+      background: var(--bg-tertiary);
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+    .memory-item:last-child {
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🤖</div>
+        <span>Build Your Own AI Agent</span>
+      </a>
+      <nav class="nav">
+        <a href="/" class="github-btn">← Back to Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Demo Page -->
+  <main style="padding-top: 120px; padding-bottom: 4rem; min-height: 100vh;">
+    <div class="container">
+      <div style="max-width: 800px; margin: 0 auto;">
+        <!-- Demo Header -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+          <div style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--accent-cyan); font-size: 0.9rem; margin-bottom: 0.75rem;">
+            <span>Chapter 7</span>
+            <span style="color: var(--text-tertiary);">•</span>
+            <span>Memory-Augmented Agent</span>
+          </div>
+          <h1 style="font-size: 2rem; margin-bottom: 0.75rem;">🧠 AI That Remembers</h1>
+          <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto;">
+            This agent remembers your conversation! Tell it something, then ask about it later.
+          </p>
+        </div>
+        
+        <!-- Chat Demo Container -->
+        <div class="demo-container">
+          <div class="demo-header">
+            <h3><span style="font-size: 1.5rem;">🧠</span> Memory Agent</h3>
+            <div class="demo-status">
+              <span class="dot"></span>
+              <span>Remembering</span>
+            </div>
+          </div>
+          
+          <div class="chat-messages" id="chatMessages">
+            <div class="message assistant">
+              <div class="message-avatar">🧠</div>
+              <div class="message-content">
+                Hello! I'm a memory-augmented AI. I'll remember things you tell me!
+                <br><br>
+                Try telling me your name, then ask me what it is — I'll remember!
+              </div>
+            </div>
+          </div>
+          
+          <div class="chat-input-area">
+            <div class="memory-count">
+              📝 Memories stored: <span id="memoryCount">0</span>
+            </div>
+            <div class="chat-input-wrapper">
+              <input type="text" class="chat-input" id="chatInput" placeholder="Tell me something..." autocomplete="off">
+              <button class="send-btn" id="sendBtn" onclick="sendMessage()">Send</button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Memory Panel -->
+        <div class="memory-sidebar">
+          <h4>🧠 Recent Memories</h4>
+          <div id="memoryList">
+            <div class="memory-item" style="color: var(--text-tertiary);">No memories yet...</div>
+          </div>
+          <button onclick="clearMemories()" style="margin-top: 1rem; width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text-secondary); font-size: 0.8rem; cursor: pointer;">
+            Clear Memory
+          </button>
+        </div>
+        
+        <!-- Info Box -->
+        <div style="margin-top: 2rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+          <h3 style="font-size: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>💡</span> How Memory Works
+          </h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-purple); margin-bottom: 0.5rem;">1. Embeddings</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                Text is converted to numerical vectors (embeddings) that capture semantic meaning.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-purple); margin-bottom: 0.5rem;">2. Storage</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                Each message is stored with its embedding for later retrieval.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-purple); margin-bottom: 0.5rem;">3. Retrieval</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                When you ask something, relevant memories are found using cosine similarity.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let conversationMemory = [];
+    let isLoading = false;
+    
+    const chatMessages = document.getElementById('chatMessages');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const memoryCount = document.getElementById('memoryCount');
+    const memoryList = document.getElementById('memoryList');
+    
+    // Handle Enter key
+    chatInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    function addMessage(role, content) {
+      const msg = document.createElement('div');
+      msg.className = `message ${role}`;
+      
+      const avatar = role === 'user' ? '👤' : '🧠';
+      
+      let extraHtml = '';
+      if (role === 'assistant') {
+        extraHtml = '<div class="memory-indicator">🧠 Retrieved from memory</div>';
+      }
+      
+      msg.innerHTML = `
+        <div class="message-avatar">${avatar}</div>
+        <div class="message-content">${escapeHtml(content)}${extraHtml}</div>
+      `;
+      chatMessages.appendChild(msg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function showTyping() {
+      const msg = document.createElement('div');
+      msg.className = 'message assistant';
+      msg.id = 'typingIndicator';
+      msg.innerHTML = `
+        <div class="message-avatar">🧠</div>
+        <div class="message-content">
+          <div class="typing-indicator">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      `;
+      chatMessages.appendChild(msg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function hideTyping() {
+      const typing = document.getElementById('typingIndicator');
+      if (typing) typing.remove();
+    }
+    
+    function updateMemoryDisplay() {
+      memoryCount.textContent = conversationMemory.length;
+      
+      if (conversationMemory.length === 0) {
+        memoryList.innerHTML = '<div class="memory-item" style="color: var(--text-tertiary);">No memories yet...</div>';
+      } else {
+        const recent = conversationMemory.slice(-5).reverse();
+        memoryList.innerHTML = recent.map(m => 
+          `<div class="memory-item">${escapeHtml(m.substring(0, 60))}${m.length > 60 ? '...' : ''}</div>`
+        ).join('');
+      }
+    }
+    
+    async function sendMessage() {
+      const message = chatInput.value.trim();
+      if (!message || isLoading) return;
+      
+      isLoading = true;
+      sendBtn.disabled = true;
+      chatInput.value = '';
+      
+      // Add user message
+      addMessage('user', message);
+      
+      // Store in memory
+      conversationMemory.push(message);
+      updateMemoryDisplay();
+      
+      showTyping();
+      
+      try {
+        const response = await fetch('/api/memory/7', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message, memory: conversationMemory })
+        });
+        
+        const data = await response.json();
+        hideTyping();
+        
+        if (data.error) {
+          addMessage('assistant', 'Error: ' + data.error);
+        } else {
+          addMessage('assistant', data.response);
+          if (data.newMemory) {
+            conversationMemory.push(data.newMemory);
+            updateMemoryDisplay();
+          }
+        }
+      } catch (error) {
+        hideTyping();
+        addMessage('assistant', 'Sorry, there was an error. Make sure the server is running.');
+      }
+      
+      isLoading = false;
+      sendBtn.disabled = false;
+      chatInput.focus();
+    }
+    
+    function clearMemories() {
+      conversationMemory = [];
+      updateMemoryDisplay();
+      alert('Memory cleared! Refresh to start fresh.');
+    }
+  </script>
+</body>
+</html>

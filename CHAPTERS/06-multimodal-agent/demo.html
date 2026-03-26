@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 6 Demo: Multi-Modal Agent | Build Your Own AI Agent</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    .demo-container {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin: 2rem 0;
+    }
+    .demo-header {
+      padding: 1rem 1.5rem;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .demo-header h3 {
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0;
+    }
+    .demo-status {
+      font-size: 0.8rem;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .demo-status .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+    .upload-area {
+      padding: 2rem;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+    }
+    .upload-zone {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 3rem 2rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: var(--bg-primary);
+    }
+    .upload-zone:hover, .upload-zone.dragover {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 212, 255, 0.05);
+    }
+    .upload-zone svg {
+      width: 48px;
+      height: 48px;
+      color: var(--text-tertiary);
+      margin-bottom: 1rem;
+    }
+    .upload-zone h4 {
+      font-size: 1rem;
+      margin: 0 0 0.5rem;
+    }
+    .upload-zone p {
+      color: var(--text-tertiary);
+      font-size: 0.85rem;
+      margin: 0;
+    }
+    #imagePreview {
+      max-width: 100%;
+      max-height: 300px;
+      border-radius: 8px;
+      margin-top: 1rem;
+      display: none;
+    }
+    #imagePreview.visible {
+      display: block;
+    }
+    .question-input {
+      padding: 1.5rem;
+      background: var(--bg-primary);
+    }
+    .question-input textarea {
+      width: 100%;
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.9rem;
+      resize: vertical;
+      min-height: 80px;
+      box-sizing: border-box;
+    }
+    .question-input textarea:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+    }
+    .question-presets {
+      display: flex;
+      gap: 0.5rem;
+      margin-top: 1rem;
+      flex-wrap: wrap;
+    }
+    .preset-btn {
+      padding: 0.5rem 1rem;
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .preset-btn:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+    }
+    .chat-messages {
+      padding: 1.5rem;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .message {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+    .message.user {
+      flex-direction: row-reverse;
+    }
+    .message-avatar {
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+    .message-content {
+      background: var(--bg-tertiary);
+      padding: 1rem;
+      border-radius: 12px;
+      max-width: 80%;
+      line-height: 1.6;
+      font-size: 0.9rem;
+    }
+    .message.user .message-content {
+      background: rgba(0, 212, 255, 0.15);
+    }
+    .typing-indicator {
+      display: flex;
+      gap: 4px;
+      padding: 0.5rem;
+    }
+    .typing-indicator span {
+      width: 8px;
+      height: 8px;
+      background: var(--text-tertiary);
+      border-radius: 50%;
+      animation: typing 1s infinite;
+    }
+    .typing-indicator span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-indicator span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typing {
+      0%, 100% { opacity: 0.3; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-4px); }
+    }
+    .image-attached {
+      max-width: 100%;
+      max-height: 200px;
+      border-radius: 8px;
+      margin-top: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🤖</div>
+        <span>Build Your Own AI Agent</span>
+      </a>
+      <nav class="nav">
+        <a href="/" class="github-btn">← Back to Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Demo Page -->
+  <main style="padding-top: 120px; padding-bottom: 4rem; min-height: 100vh;">
+    <div class="container">
+      <div style="max-width: 800px; margin: 0 auto;">
+        <!-- Demo Header -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+          <div style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--accent-cyan); font-size: 0.9rem; margin-bottom: 0.75rem;">
+            <span>Chapter 6</span>
+            <span style="color: var(--text-tertiary);">•</span>
+            <span>Multi-Modal Agent</span>
+          </div>
+          <h1 style="font-size: 2rem; margin-bottom: 0.75rem;">🎯 Vision-Powered AI</h1>
+          <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto;">
+            Upload an image and ask questions about it! This agent can see and understand images, just like you can.
+          </p>
+        </div>
+        
+        <!-- Chat Demo Container -->
+        <div class="demo-container">
+          <div class="demo-header">
+            <h3><span style="font-size: 1.5rem;">👁️</span> Vision Agent</h3>
+            <div class="demo-status">
+              <span class="dot"></span>
+              <span>Ready to see</span>
+            </div>
+          </div>
+          
+          <!-- Upload Area -->
+          <div class="upload-area">
+            <div class="upload-zone" id="uploadZone">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <h4>Drop an image here or click to upload</h4>
+              <p>Supports JPG, PNG, GIF, WebP (max 20MB)</p>
+              <input type="file" id="fileInput" accept="image/*" style="display: none;">
+            </div>
+            <img id="imagePreview" alt="Preview">
+          </div>
+          
+          <!-- Chat Area -->
+          <div class="chat-messages" id="chatMessages">
+            <div class="message assistant">
+              <div class="message-avatar">👁️</div>
+              <div class="message-content">
+                Hello! I'm a multi-modal AI agent. Upload an image and ask me anything about it! For example:
+                <br><br>
+                • "What's in this image?"
+                <br>
+                • "Read any text you see"
+                <br>
+                • "What does this chart show?"
+              </div>
+            </div>
+          </div>
+          
+          <!-- Question Input -->
+          <div class="question-input">
+            <div id="imagePreviewThumb" style="display: none; margin-bottom: 1rem;">
+              <img id="thumbPreview" style="max-height: 60px; border-radius: 8px;">
+              <button onclick="clearImage()" style="margin-left: 0.5rem; padding: 0.3rem 0.8rem; border-radius: 4px; border: 1px solid var(--border); background: var(--bg-tertiary); color: var(--text-secondary); font-size: 0.8rem; cursor: pointer;">Remove</button>
+            </div>
+            <textarea id="questionInput" placeholder="Ask a question about your image...">What do you see in this image?</textarea>
+            <div class="question-presets">
+              <button class="preset-btn" onclick="setQuestion('What is in this image?')">🔍 Describe image</button>
+              <button class="preset-btn" onclick="setQuestion('Read any text visible in this image.')">📝 Read text</button>
+              <button class="preset-btn" onclick="setQuestion('What does this chart or graph show?')">📊 Analyze chart</button>
+              <button class="preset-btn" onclick="setQuestion('What emotions or activities do you see?')">😊 Describe scene</button>
+            </div>
+            <button onclick="sendAnalysis()" id="sendBtn" style="margin-top: 1rem; width: 100%; padding: 1rem; border-radius: 8px; border: none; background: var(--accent-cyan); color: var(--bg-primary); font-weight: 600; cursor: pointer; font-size: 1rem;">
+              👁️ Analyze Image
+            </button>
+          </div>
+        </div>
+        
+        <!-- Info Box -->
+        <div style="margin-top: 2rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+          <h3 style="font-size: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>💡</span> How Vision AI Works
+          </h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-purple); margin-bottom: 0.5rem;">1. Image Encoding</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                The image is converted to base64 and processed through a vision encoder that understands visual features.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-purple); margin-bottom: 0.5rem;">2. Cross-Modal Understanding</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                GPT-4V connects visual patterns with language understanding to comprehend what's shown.
+              </p>
+            </div>
+            <div>
+              <h4 style="font-size: 0.9rem; color: var(--accent-purple); margin-bottom: 0.5rem;">3. Text Generation</h4>
+              <p style="color: var(--text-tertiary); font-size: 0.85rem; line-height: 1.6;">
+                The combined vision-language understanding generates a natural language response.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let selectedImage = null;
+    let selectedImageName = '';
+    
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('fileInput');
+    const imagePreview = document.getElementById('imagePreview');
+    const chatMessages = document.getElementById('chatMessages');
+    const questionInput = document.getElementById('questionInput');
+    const imagePreviewThumb = document.getElementById('imagePreviewThumb');
+    const thumbPreview = document.getElementById('thumbPreview');
+    const sendBtn = document.getElementById('sendBtn');
+    
+    // Click to upload
+    uploadZone.addEventListener('click', () => fileInput.click());
+    
+    // Drag and drop
+    uploadZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      uploadZone.classList.add('dragover');
+    });
+    
+    uploadZone.addEventListener('dragleave', () => {
+      uploadZone.classList.remove('dragover');
+    });
+    
+    uploadZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      uploadZone.classList.remove('dragover');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        handleImageFile(file);
+      }
+    });
+    
+    // File input change
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) handleImageFile(file);
+    });
+    
+    function handleImageFile(file) {
+      if (file.size > 20 * 1024 * 1024) {
+        alert('Image too large! Max size is 20MB.');
+        return;
+      }
+      
+      selectedImage = file;
+      selectedImageName = file.name;
+      
+      // Show preview
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        imagePreview.src = e.target.result;
+        imagePreview.classList.add('visible');
+        imagePreviewThumb.style.display = 'block';
+        thumbPreview.src = e.target.result;
+        uploadZone.style.display = 'none';
+      };
+      reader.readAsDataURL(file);
+    }
+    
+    function clearImage() {
+      selectedImage = null;
+      selectedImageName = '';
+      imagePreview.src = '';
+      imagePreview.classList.remove('visible');
+      imagePreviewThumb.style.display = 'none';
+      uploadZone.style.display = 'block';
+      fileInput.value = '';
+    }
+    
+    function setQuestion(text) {
+      questionInput.value = text;
+    }
+    
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+    
+    function addMessage(role, content, imageData = null) {
+      const msg = document.createElement('div');
+      msg.className = `message ${role}`;
+      
+      const avatar = role === 'user' ? '👤' : '👁️';
+      let contentHtml = '';
+      
+      if (imageData && role === 'user') {
+        contentHtml += `<img src="${imageData}" class="image-attached" alt="Uploaded image">`;
+      }
+      contentHtml += escapeHtml(content);
+      
+      msg.innerHTML = `
+        <div class="message-avatar">${avatar}</div>
+        <div class="message-content">${contentHtml}</div>
+      `;
+      chatMessages.appendChild(msg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function showTyping() {
+      const msg = document.createElement('div');
+      msg.className = 'message assistant';
+      msg.id = 'typingIndicator';
+      msg.innerHTML = `
+        <div class="message-avatar">👁️</div>
+        <div class="message-content">
+          <div class="typing-indicator">
+            <span></span><span></span><span></span>
+          </div>
+        </div>
+      `;
+      chatMessages.appendChild(msg);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+    
+    function hideTyping() {
+      const typing = document.getElementById('typingIndicator');
+      if (typing) typing.remove();
+    }
+    
+    async function sendAnalysis() {
+      if (!selectedImage) {
+        alert('Please upload an image first!');
+        return;
+      }
+      
+      const question = questionInput.value.trim();
+      if (!question) {
+        alert('Please enter a question!');
+        return;
+      }
+      
+      sendBtn.disabled = true;
+      sendBtn.textContent = '⏳ Analyzing...';
+      
+      // Add user message
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        addMessage('user', question, e.target.result);
+        showTyping();
+        
+        try {
+          // Convert to base64 for API
+          const base64 = e.target.result.split(',')[1];
+          
+          const response = await fetch('/api/vision/6', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              image: base64,
+              imageName: selectedImageName,
+              question: question
+            })
+          });
+          
+          const data = await response.json();
+          hideTyping();
+          
+          if (data.error) {
+            addMessage('assistant', 'Error: ' + data.error);
+          } else {
+            addMessage('assistant', data.response);
+          }
+        } catch (error) {
+          hideTyping();
+          addMessage('assistant', 'Sorry, there was an error connecting to the server.');
+        }
+        
+        sendBtn.disabled = false;
+        sendBtn.textContent = '👁️ Analyze Image';
+      };
+      reader.readAsDataURL(selectedImage);
+    }
+  </script>
+</body>
+</html>

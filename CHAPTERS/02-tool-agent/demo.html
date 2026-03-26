@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter 2 Demo: Tool Agent | Build Your Own AI Agent</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🤖</div>
+        <span>Build Your Own AI Agent</span>
+      </a>
+      <nav class="nav">
+        <a href="/" class="github-btn">← Back to Home</a>
+      </nav>
+    </div>
+  </header>
+
+  <main style="padding-top: 120px; padding-bottom: 4rem; min-height: 100vh;">
+    <div class="container">
+      <div style="max-width: 900px; margin: 0 auto;">
+        <!-- Demo Header -->
+        <div style="text-align: center; margin-bottom: 2rem;">
+          <div style="display: inline-flex; align-items: center; gap: 0.5rem; color: var(--accent-purple); font-size: 0.9rem; margin-bottom: 0.75rem;">
+            <span>Chapter 2</span>
+            <span style="color: var(--text-tertiary);">•</span>
+            <span>Tool-Using Agent</span>
+          </div>
+          <h1 style="font-size: 2rem; margin-bottom: 0.75rem;">🔧 Live Demo</h1>
+          <p style="color: var(--text-secondary); max-width: 500px; margin: 0 auto;">
+            Try the Tool-Using Agent! Ask questions that require calculations, dates, or text analysis.
+          </p>
+        </div>
+        
+        <!-- Demo Container -->
+        <div id="toolDemo"></div>
+        
+        <!-- Available Tools Info -->
+        <div style="margin-top: 2rem; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem;">
+          <h3 style="font-size: 1rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
+            <span>🔧</span> Available Tools
+          </h3>
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 1rem;">
+              <div style="font-weight: 600; margin-bottom: 0.25rem;">🧮 Calculator</div>
+              <p style="color: var(--text-tertiary); font-size: 0.8rem;">Math expressions, percentages, square roots</p>
+            </div>
+            <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 1rem;">
+              <div style="font-weight: 600; margin-bottom: 0.25rem;">📅 Date/Time</div>
+              <p style="color: var(--text-tertiary); font-size: 0.8rem;">Current date, time, day of week</p>
+            </div>
+            <div style="background: var(--bg-tertiary); border-radius: 8px; padding: 1rem;">
+              <div style="font-weight: 600; margin-bottom: 0.25rem;">📝 Text Analyzer</div>
+              <p style="color: var(--text-tertiary); font-size: 0.8rem;">Word count, character count</p>
+            </div>
+          </div>
+          
+          <div style="margin-top: 1.5rem; padding: 1rem; background: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.2); border-radius: 8px;">
+            <p style="font-size: 0.85rem; color: var(--accent-cyan);">
+              <strong>💡 Try these prompts:</strong>
+              "What's 15% of 2847?" • "What day is it today?" • "Count the words in Hello world"
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/js/main.js"></script>
+  <script>
+    // Tool Agent Demo
+    class ToolDemo {
+      constructor(containerId) {
+        this.container = document.getElementById(containerId);
+        if (this.container) this.init();
+      }
+      
+      init() {
+        this.container.innerHTML = `
+          <div class="demo-container">
+            <div class="demo-header">
+              <h3><span style="font-size: 1.5rem;">🔧</span> Tool-Using Agent</h3>
+              <div class="demo-status">
+                <span class="dot"></span>
+                Live Demo
+              </div>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+              <div class="message assistant">
+                <div class="message-avatar">🤖</div>
+                <div class="message-content">
+                  Hi! I'm a tool-using agent. I can call external functions to answer your questions. Try asking me to calculate something, or ask about today's date!
+                </div>
+              </div>
+            </div>
+            <div class="chat-input-area">
+              <div class="api-notice">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span>Demo mode - shows mock tool execution. Set OPENAI_API_KEY for real responses.</span>
+              </div>
+              <div class="chat-input-wrapper">
+                <input type="text" class="chat-input" id="chatInput" placeholder="Try: What's 15% of 2847?" autocomplete="off">
+                <button class="send-btn" id="sendBtn">
+                  Send
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        
+        this.messagesContainer = document.getElementById('chatMessages');
+        this.inputField = document.getElementById('chatInput');
+        this.sendBtn = document.getElementById('sendBtn');
+        
+        this.sendBtn.addEventListener('click', () => this.sendMessage());
+        this.inputField.addEventListener('keypress', (e) => {
+          if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            this.sendMessage();
+          }
+        });
+      }
+      
+      scrollToBottom() {
+        this.messagesContainer.scrollTop = this.messagesContainer.scrollHeight;
+      }
+      
+      escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+      
+      addMessage(role, content) {
+        const avatar = role === 'user' ? '👤' : '🤖';
+        const messageEl = document.createElement('div');
+        messageEl.className = `message ${role}`;
+        messageEl.innerHTML = `
+          <div class="message-avatar">${avatar}</div>
+          <div class="message-content">${this.escapeHtml(content)}</div>
+        `;
+        this.messagesContainer.appendChild(messageEl);
+        this.scrollToBottom();
+      }
+      
+      addToolCall(toolName, args, result) {
+        const messageEl = document.createElement('div');
+        messageEl.className = 'tool-call';
+        messageEl.innerHTML = `
+          <div class="tool-call-header">
+            <span class="tool-icon">🔧</span>
+            <span>Using tool: <strong>${this.escapeHtml(toolName)}</strong></span>
+          </div>
+          <div class="tool-call-args">
+            <div class="tool-call-label">Arguments:</div>
+            <code>${this.escapeHtml(JSON.stringify(args))}</code>
+          </div>
+          <div class="tool-call-result">
+            <div class="tool-call-label">Result:</div>
+            <code>${this.escapeHtml(String(result))}</code>
+          </div>
+        `;
+        this.messagesContainer.appendChild(messageEl);
+        this.scrollToBottom();
+      }
+      
+      showTyping() {
+        const typingEl = document.createElement('div');
+        typingEl.className = 'message assistant';
+        typingEl.id = 'typingIndicator';
+        typingEl.innerHTML = `
+          <div class="message-avatar">🤖</div>
+          <div class="message-content">
+            <div class="typing-indicator">
+              <span></span><span></span><span></span>
+            </div>
+          </div>
+        `;
+        this.messagesContainer.appendChild(typingEl);
+        this.scrollToBottom();
+      }
+      
+      hideTyping() {
+        const typing = document.getElementById('typingIndicator');
+        if (typing) typing.remove();
+      }
+      
+      getMockResponse(message) {
+        const msgLower = message.toLowerCase();
+        
+        // Math patterns
+        const percentMatch = message.match(/(\d+(?:\.\d+)?)\s*%\s*(?:of\s*)?(\d+(?:\.\d+)?)/i);
+        if (percentMatch) {
+          const result = (parseFloat(percentMatch[1]) / 100) * parseFloat(percentMatch[2]);
+          this.addToolCall('calculate', { expression: `${percentMatch[1]}/100*${percentMatch[2]}` }, result.toFixed(2));
+          return `Let me calculate that...\n\n🧮 **Calculator**: ${percentMatch[1]}% of ${percentMatch[2]} = **${result.toFixed(2)}**`;
+        }
+        
+        // Math expressions like "2 + 2"
+        const mathMatch = message.match(/(\d+(?:\.\d+)?)\s*([\+\-\*\/\^])\s*(\d+(?:\.\d+)?)/);
+        if (mathMatch && !message.includes('%')) {
+          const a = parseFloat(mathMatch[1]);
+          const op = mathMatch[2];
+          const b = parseFloat(mathMatch[3]);
+          let result;
+          switch(op) {
+            case '+': result = a + b; break;
+            case '-': result = a - b; break;
+            case '*': result = a * b; break;
+            case '/': result = b !== 0 ? a / b : 'Error: Division by zero'; break;
+            case '^': result = Math.pow(a, b); break;
+          }
+          this.addToolCall('calculate', { expression: `${a}${op}${b}` }, result);
+          return `🧮 Let me work that out:\n\n**${a} ${op} ${b} = ${result}**`;
+        }
+        
+        // Date patterns
+        if (msgLower.includes('date') || msgLower.includes('today') || msgLower.includes('time') || msgLower.includes('day')) {
+          const now = new Date();
+          this.addToolCall('get_date', {}, now.toISOString());
+          return `📅 Checking the date...\n\nToday is **${now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}**\nCurrent time: **${now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}**`;
+        }
+        
+        // Word count patterns
+        if (msgLower.includes('word') && (msgLower.includes('count') || msgLower.includes('how many'))) {
+          const textMatch = message.match(/['"]([^'"]+)['"]|in\s+([A-Za-z\s]+?)(?:\?|$)/i);
+          const text = textMatch ? (textMatch[1] || textMatch[2] || 'Hello world') : 'Hello world';
+          const words = text.trim().split(/\s+/).length;
+          this.addToolCall('analyze_text', { text, analysis_type: 'words' }, words);
+          return `📝 Analyzing text: "${text}"\n\nWord count: **${words}**`;
+        }
+        
+        return "I can help with calculations, dates, and text analysis! Try asking:\n\n• **What's 15% of 2847?**\n• **What day is it today?**\n• **Count the words in Hello world**";
+      }
+      
+      async sendMessage() {
+        const message = this.inputField.value.trim();
+        if (!message) return;
+        
+        this.inputField.value = '';
+        this.addMessage('user', message);
+        this.showTyping();
+        
+        await new Promise(r => setTimeout(r, 800 + Math.random() * 600));
+        
+        this.hideTyping();
+        const response = this.getMockResponse(message);
+        this.addMessage('assistant', response);
+      }
+    }
+    
+    document.addEventListener('DOMContentLoaded', () => {
+      new ToolDemo('toolDemo');
+    });
+  </script>
+  <style>
+    .tool-call {
+      background: var(--bg-tertiary);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent-purple);
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 0.5rem 0 0.5rem 3rem;
+      animation: fadeInUp 0.3s ease;
+    }
+    .tool-call-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      margin-bottom: 0.75rem;
+    }
+    .tool-icon { font-size: 1rem; }
+    .tool-call-args, .tool-call-result {
+      margin-top: 0.5rem;
+    }
+    .tool-call-label {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+      margin-bottom: 0.25rem;
+    }
+    .tool-call code {
+      background: var(--bg-primary);
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      color: var(--accent-cyan);
+    }
+  </style>
+</body>
+</html>

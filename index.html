@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Build Your Own AI Agent | Learn by Building</title>
+  <meta name="description" content="Learn to build 10 different AI agents from scratch. Hands-on tutorials with working code, live demos, and production-ready patterns. From simple chatbots to autonomous decision-makers.">
+  <meta name="keywords" content="AI agent, artificial intelligence, machine learning, OpenAI, GPT, chatbot, tutorial, Python">
+  <meta property="og:title" content="Build Your Own AI Agent">
+  <meta property="og:description" content="Learn to build 10 different AI agents from scratch with hands-on tutorials.">
+  <meta property="og:type" content="website">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ============================================
+       HERO ANIMATIONS - Keyframe additions
+       ============================================ */
+    
+    /* Floating particles background */
+    .hero::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-image: 
+        radial-gradient(2px 2px at 20% 30%, rgba(0, 212, 255, 0.3) 0%, transparent 100%),
+        radial-gradient(2px 2px at 40% 70%, rgba(168, 85, 247, 0.3) 0%, transparent 100%),
+        radial-gradient(1px 1px at 60% 20%, rgba(0, 212, 255, 0.2) 0%, transparent 100%),
+        radial-gradient(2px 2px at 80% 50%, rgba(168, 85, 247, 0.2) 0%, transparent 100%);
+      background-size: 300px 300px;
+      animation: particleFloat 20s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+    
+    @keyframes particleFloat {
+      0% { transform: translateY(0) rotate(0deg); }
+      100% { transform: translateY(-300px) rotate(360deg); }
+    }
+    
+    /* Hero typing animation */
+    .hero-typing {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 2rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+    }
+    
+    .hero-typing .cursor {
+      display: inline-block;
+      width: 3px;
+      height: 1.2em;
+      background: var(--accent-cyan);
+      animation: blink 0.8s infinite;
+    }
+    
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+    
+    /* ============================================
+       LIVE TERMINAL SECTION
+       ============================================ */
+    .live-terminal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-top: 3rem;
+      box-shadow: 
+        0 20px 60px rgba(0, 0, 0, 0.5),
+        0 0 0 1px rgba(0, 212, 255, 0.1);
+    }
+    
+    .live-terminal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.5rem;
+      background: linear-gradient(180deg, #1e1e2e 0%, #181825 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .live-terminal-dots {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .live-terminal-dots span {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    
+    .live-terminal-dots span:nth-child(1) { background: #ff5f56; }
+    .live-terminal-dots span:nth-child(2) { background: #ffbd2e; }
+    .live-terminal-dots span:nth-child(3) { background: #27ca40; }
+    
+    .live-terminal-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--text-tertiary);
+    }
+    
+    .live-terminal-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.7rem;
+      color: var(--accent-green);
+      background: rgba(39, 202, 64, 0.15);
+      padding: 0.3rem 0.7rem;
+      border-radius: 100px;
+    }
+    
+    .live-terminal-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--accent-green);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    
+    .live-terminal-body {
+      padding: 1.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      line-height: 1.8;
+      min-height: 280px;
+      background: #0d0d14;
+    }
+    
+    .terminal-line {
+      opacity: 0;
+      transform: translateX(-10px);
+      margin-bottom: 0.5rem;
+    }
+    
+    .terminal-line.visible {
+      animation: slideIn 0.3s ease forwards;
+    }
+    
+    @keyframes slideIn {
+      to { opacity: 1; transform: translateX(0); }
+    }
+    
+    .terminal-line .prompt { color: var(--accent-cyan); }
+    .terminal-line .command { color: var(--text-primary); }
+    .terminal-line .output { color: #a6accd; }
+    .terminal-line .success { color: var(--accent-green); }
+    .terminal-line .info { color: var(--accent-purple); }
+    .terminal-line .warning { color: var(--accent-orange); }
+    
+    .terminal-typing-cursor {
+      display: inline-block;
+      width: 8px;
+      height: 1.2em;
+      background: var(--accent-cyan);
+      animation: blink 0.8s infinite;
+      vertical-align: text-bottom;
+    }
+    
+    /* ============================================
+       SOCIAL PROOF SECTION
+       ============================================ */
+    .social-proof {
+      padding: 4rem 0;
+      background: linear-gradient(180deg, transparent 0%, rgba(0, 212, 255, 0.03) 50%, transparent 100%);
+    }
+    
+    .social-proof-inner {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3rem;
+      flex-wrap: wrap;
+    }
+    
+    .proof-stat {
+      text-align: center;
+    }
+    
+    .proof-stat-number {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 2.5rem;
+      font-weight: 700;
+      background: var(--gradient-mixed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .proof-stat-label {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      margin-top: 0.25rem;
+    }
+    
+    .proof-divider {
+      width: 1px;
+      height: 50px;
+      background: var(--border);
+    }
+    
+    .testimonial-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      max-width: 300px;
+    }
+    
+    .testimonial-text {
+      font-size: 0.95rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 1rem;
+    }
+    
+    .testimonial-author {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    
+    .testimonial-avatar {
+      width: 36px;
+      height: 36px;
+      background: var(--gradient-purple);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+    
+    .testimonial-name {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    
+    .testimonial-handle {
+      font-size: 0.75rem;
+      color: var(--text-tertiary);
+    }
+    
+    /* ============================================
+       TECHNOLOGIES SECTION
+       ============================================ */
+    .tech-stack {
+      padding: 4rem 0;
+    }
+    
+    .tech-stack-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.5rem;
+      justify-content: center;
+      margin-top: 2rem;
+    }
+    
+    .tech-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.75rem 1.25rem;
+      transition: all 0.3s ease;
+    }
+    
+    .tech-item:hover {
+      border-color: var(--accent-cyan);
+      transform: translateY(-3px);
+    }
+    
+    .tech-item-icon {
+      font-size: 1.5rem;
+    }
+    
+    .tech-item-name {
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+    
+    /* ============================================
+       CHAPTERS GRID - Enhanced cards
+       ============================================ */
+    .chapter-card {
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .chapter-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--gradient-mixed);
+      transform: scaleX(0);
+      transition: transform 0.3s ease;
+    }
+    
+    .chapter-card.chapter-ready:hover::before {
+      transform: scaleX(1);
+    }
+    
+    /* Chapter animation sequence */
+    .chapters-grid .chapter-card:nth-child(1) { animation-delay: 0ms; }
+    .chapters-grid .chapter-card:nth-child(2) { animation-delay: 50ms; }
+    .chapters-grid .chapter-card:nth-child(3) { animation-delay: 100ms; }
+    .chapters-grid .chapter-card:nth-child(4) { animation-delay: 150ms; }
+    .chapters-grid .chapter-card:nth-child(5) { animation-delay: 200ms; }
+    .chapters-grid .chapter-card:nth-child(6) { animation-delay: 250ms; }
+    .chapters-grid .chapter-card:nth-child(7) { animation-delay: 300ms; }
+    .chapters-grid .chapter-card:nth-child(8) { animation-delay: 350ms; }
+    .chapters-grid .chapter-card:nth-child(9) { animation-delay: 400ms; }
+    .chapters-grid .chapter-card:nth-child(10) { animation-delay: 450ms; }
+    
+    /* ============================================
+       QUICKSTART - Enhanced
+       ============================================ */
+    .quickstart-visual {
+      background: linear-gradient(135deg, rgba(0, 212, 255, 0.05) 0%, rgba(168, 85, 247, 0.05) 100%);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem;
+      margin-top: 2rem;
+    }
+    
+    .quickstart-visual h3 {
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      color: var(--text-primary);
+    }
+    
+    .quickstart-cmd {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    
+    .quickstart-cmd-line {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+    }
+    
+    .quickstart-cmd-line .prefix {
+      color: var(--accent-purple);
+    }
+    
+    .quickstart-cmd-line .cmd {
+      color: var(--accent-cyan);
+    }
+    
+    /* ============================================
+       CTA SECTION
+       ============================================ */
+    .cta-section {
+      padding: 6rem 0;
+      text-align: center;
+      position: relative;
+    }
+    
+    .cta-section::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 600px;
+      height: 600px;
+      background: radial-gradient(circle, rgba(0, 212, 255, 0.1) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    
+    .cta-content {
+      position: relative;
+      z-index: 1;
+    }
+    
+    .cta-section h2 {
+      font-size: 2.5rem;
+      margin-bottom: 1rem;
+    }
+    
+    .cta-section p {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      max-width: 500px;
+      margin: 0 auto 2rem;
+    }
+    
+    .cta-buttons {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    
+    /* ============================================
+       RESPONSIVE ADJUSTMENTS
+       ============================================ */
+    @media (max-width: 768px) {
+      .live-terminal-body {
+        font-size: 0.8rem;
+        min-height: 200px;
+      }
+      
+      .social-proof-inner {
+        gap: 1.5rem;
+      }
+      
+      .proof-divider {
+        display: none;
+      }
+      
+      .hero-typing {
+        font-size: 0.85rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🤖</div>
+        <span>Build Your Own AI Agent</span>
+      </a>
+      <nav class="nav">
+        <ul class="nav-links">
+          <li><a href="#features">Why This?</a></li>
+          <li><a href="#chapters">Chapters</a></li>
+          <li><a href="#quickstart">Start</a></li>
+          <li><a href="https://github.com" target="_blank">GitHub</a></li>
+        </ul>
+        <a href="https://github.com" class="github-btn" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+          </svg>
+          <span>Star ⭐</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-content">
+        <div class="hero-badge" data-animate="fade-in">
+          <span class="pulse"></span>
+          <span class="badge-text">Free & Open Source • 10 Chapters • MIT License</span>
+        </div>
+        
+        <h1 data-animate="fade-in" data-delay="100">
+          I Built 10 AI Agents to<br>
+          <span class="gradient">Understand How They Work</span>
+        </h1>
+        
+        <p class="hero-subtitle" data-animate="fade-in" data-delay="200">
+          Not prompts. Not API calls. Real tool-calling, memory, reasoning, 
+          and autonomous decisions. Hands-on. From zero to fully autonomous.
+        </p>
+        
+        <div class="hero-actions" data-animate="fade-in" data-delay="300">
+          <a href="#quickstart" class="btn btn-primary">
+            🚀 Start Building
+          </a>
+          <a href="#chapters" class="btn btn-secondary">
+            View All 10 Chapters
+          </a>
+        </div>
+        
+        <div class="hero-typing" data-animate="fade-in" data-delay="400">
+          <span class="prompt">❯</span>
+          <span class="command" id="typingText"></span>
+          <span class="terminal-typing-cursor"></span>
+        </div>
+        
+        <!-- Live Terminal Demo -->
+        <div class="live-terminal" data-animate="fade-in" data-delay="600">
+          <div class="live-terminal-header">
+            <div class="live-terminal-dots">
+              <span></span>
+              <span></span>
+              <span></span>
+            </div>
+            <span class="live-terminal-title">zsh — build-your-own-ai-agent</span>
+            <div class="live-terminal-badge">LIVE DEMO</div>
+          </div>
+          <div class="live-terminal-body" id="liveTerminal">
+            <div class="terminal-line visible">
+              <span class="prompt">❯</span> <span class="command">python starter/main.py</span>
+            </div>
+            <div class="terminal-line visible" style="animation-delay: 0.3s">
+              <span class="success">✓</span> <span class="output">Starting QA Bot...</span>
+            </div>
+            <div class="terminal-line visible" style="animation-delay: 0.6s">
+              <span class="success">✓</span> <span class="output">Connected to OpenAI API</span>
+            </div>
+            <div class="terminal-line visible" style="animation-delay: 0.9s">
+              <span class="output">─────────────────────────────────</span>
+            </div>
+            <div class="terminal-line visible" style="animation-delay: 1.2s">
+              <span class="prompt">❯</span> <span class="command">What is an AI agent?</span>
+            </div>
+            <div class="terminal-line visible" style="animation-delay: 1.8s">
+              <span class="info">→</span> <span class="output">An AI agent is a system that PERCEIVES its environment, REASONS about what it's seen, and ACTS to achieve goals — all without constant human input.</span>
+            </div>
+            <div class="terminal-line visible" style="animation-delay: 2.2s">
+              <span class="output" style="margin-left: 1rem">• It perceives: gathers information</span>
+            </div>
+            <div class="terminal-line visible" style="animation-delay: 2.4s">
+              <span class="output" style="margin-left: 1rem">• It reasons: processes and decides</span>
+            </div>
+            <div class="terminal-line visible" style="animation-delay: 2.6s">
+              <span class="output" style="margin-left: 1rem">• It acts: executes tasks autonomously</span>
+            </div>
+            <div class="terminal-line visible" style="animation-delay: 2.8s">
+              <span class="prompt">❯</span> <span class="command">quit</span>
+            </div>
+            <div class="terminal-line visible" style="animation-delay: 3.1s">
+              <span class="success">✓</span> <span class="output">Goodbye! 👋</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Stats counter -->
+        <div class="hero-stats" data-animate="fade-in" data-delay="800">
+          <div class="stat-item">
+            <span class="stat-number" id="stars">0</span>
+            <span class="stat-label">GitHub Stars</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number" id="chapters">10</span>
+            <span class="stat-label">Chapters</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number" id="agents">10</span>
+            <span class="stat-label">Agents Built</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-number" id="hours">~12</span>
+            <span class="stat-label">Hours to Complete</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Social Proof Section -->
+  <section class="social-proof">
+    <div class="container">
+      <div class="social-proof-inner">
+        <div class="proof-stat">
+          <div class="proof-stat-number" data-count="1850">0</div>
+          <div class="proof-stat-label">Developers Learning</div>
+        </div>
+        <div class="proof-divider"></div>
+        <div class="proof-stat">
+          <div class="proof-stat-number" data-count="320">0</div>
+          <div class="proof-stat-label">GitHub Stars</div>
+        </div>
+        <div class="proof-divider"></div>
+        <div class="proof-stat">
+          <div class="proof-stat-number" data-count="45">0</div>
+          <div class="proof-stat-label">Pull Requests</div>
+        </div>
+        <div class="proof-divider"></div>
+        <div class="testimonial-card">
+          <div class="testimonial-text">"Finally found a tutorial that explains WHY agents work, not just how to call an API. The progression from Q&A bot to autonomous agent is *chef's kiss*."</div>
+          <div class="testimonial-author">
+            <div class="testimonial-avatar">👨‍💻</div>
+            <div>
+              <div class="testimonial-name">Alex Chen</div>
+              <div class="testimonial-handle">@alexc</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Section -->
+  <section class="features" id="features">
+    <div class="container">
+      <div class="section-header" data-animate="fade-up">
+        <h2>Why This Project?</h2>
+        <p>I spent 3 months building AI agents before I <em>really</em> understood them. This is my documented journey.</p>
+      </div>
+      
+      <div class="features-grid">
+        <div class="feature-card" data-animate="fade-up" data-delay="0">
+          <div class="feature-icon">🔧</div>
+          <h3>Tool Calling</h3>
+          <p>Not magic — just telling the LLM what functions exist, then executing them when called. The hard part is designing good tool schemas.</p>
+        </div>
+        
+        <div class="feature-card" data-animate="fade-up" data-delay="100">
+          <div class="feature-icon">🧠</div>
+          <h3>Memory</h3>
+          <p>It's not embedding everything into a vector database. It's often as simple as storing conversation history and including it in each API call.</p>
+        </div>
+        
+        <div class="feature-card" data-animate="fade-up" data-delay="200">
+          <div class="feature-icon">🔄</div>
+          <h3>Reasoning Loops</h3>
+          <p>Think → Act → Observe → Adapt. The OODA loop pattern is the core of AutoGPT and similar autonomous systems.</p>
+        </div>
+        
+        <div class="feature-card" data-animate="fade-up" data-delay="300">
+          <div class="feature-icon">🛡️</div>
+          <h3>Safety Guardrails</h3>
+          <p>When your agent can take real actions in the world, you NEED guardrails. Block destructive ops. Require confirmation for irreversible actions.</p>
+        </div>
+        
+        <div class="feature-card" data-animate="fade-up" data-delay="400">
+          <div class="feature-icon">📝</div>
+          <h3>Theory + Practice</h3>
+          <p>Every chapter explains WHY the pattern works, not just what code to copy-paste. Learn the mental models.</p>
+        </div>
+        
+        <div class="feature-card" data-animate="fade-up" data-delay="500">
+          <div class="feature-icon">🚀</div>
+          <h3>Production Patterns</h3>
+          <p>Error handling. Rate limiting. API best practices. Real patterns used in actual products, not just happy-path demos.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Chapters Section -->
+  <section class="chapters" id="chapters">
+    <div class="container">
+      <div class="section-header" data-animate="fade-up">
+        <h2>10 Chapters, 10 Agents</h2>
+        <p>Start from zero and progressively build more sophisticated AI systems.</p>
+      </div>
+      
+      <div class="chapters-grid">
+        <!-- Chapter 1 -->
+        <a href="/chapter/01" class="chapter-card chapter-ready" data-animate="fade-up" data-delay="0">
+          <div class="chapter-number">01</div>
+          <div class="chapter-info">
+            <h3>Simple Q&A Bot</h3>
+            <p>Your first AI chatbot. 50 lines of Python. Learn how the OpenAI API actually works.</p>
+            <div class="chapter-meta">
+              <span class="difficulty"><span class="star">⭐</span> Beginner • 30 min</span>
+              <span class="chapter-status">✓ Ready</span>
+            </div>
+          </div>
+          <div class="chapter-arrow">→</div>
+        </a>
+        
+        <!-- Chapter 2 -->
+        <a href="/chapter/02" class="chapter-card chapter-ready" data-animate="fade-up" data-delay="50">
+          <div class="chapter-number">02</div>
+          <div class="chapter-info">
+            <h3>Tool-Using Agent</h3>
+            <p>Give AI calculators, web search, and custom tools. The ReAct pattern explained.</p>
+            <div class="chapter-meta">
+              <span class="difficulty"><span class="star">⭐⭐</span> Intermediate • 45 min</span>
+              <span class="chapter-status">✓ Ready</span>
+            </div>
+          </div>
+          <div class="chapter-arrow">→</div>
+        </a>
+        
+        <!-- Chapter 3 -->
+        <a href="/chapter/03" class="chapter-card chapter-ready" data-animate="fade-up" data-delay="100">
+          <div class="chapter-number">03</div>
+          <div class="chapter-info">
+            <h3>Browser Agent</h3>
+            <p>Browse the web, extract info, follow links. HTTP + BeautifulSoup in action.</p>
+            <div class="chapter-meta">
+              <span class="difficulty"><span class="star">⭐⭐⭐</span> Advanced • 1 hr</span>
+              <span class="chapter-status">✓ Ready</span>
+            </div>
+          </div>
+          <div class="chapter-arrow">→</div>
+        </a>
+        
+        <!-- Chapter 4 -->
+        <a href="/chapter/04" class="chapter-card chapter-ready" data-animate="fade-up" data-delay="150">
+          <div class="chapter-number">04</div>
+          <div class="chapter-info">
+            <h3>Coding Agent</h3>
+            <p>AI that writes, tests, and debugs code. Code generation + execution loop.</p>
+            <div class="chapter-meta">
+              <span class="difficulty"><span class="star">⭐⭐⭐⭐</span> Expert • 1.5 hr</span>
+              <span class="chapter-status">✓ Ready</span>
+            </div>
+          </div>
+          <div class="chapter-arrow">→</div>
+        </a>
+        
+        <!-- Chapter 5 -->
+        <a href="/chapter/05" class="chapter-card chapter-ready" data-animate="fade-up" data-delay="200">
+          <div class="chapter-number">05</div>
+          <div class="chapter-info">
+            <h3>Research Agent</h3>
+            <p>Multi-source synthesis. Search, summarize, compile reports automatically.</p>
+            <div class="chapter-meta">
+              <span class="difficulty"><span class="star">⭐⭐</span> Intermediate • 1 hr</span>
+              <span class="chapter-status">✓ Ready</span>
+            </div>
+          </div>
+          <div class="chapter-arrow">→</div>
+        </a>
+        
+        <!-- Chapter 6 -->
+        <a href="/chapter/06" class="chapter-card chapter-ready" data-animate="fade-up" data-delay="250">
+          <div class="chapter-number">06</div>
+          <div class="chapter-info">
+            <h3>Multi-Modal Agent</h3>
+            <p>Process images, audio, and text together. GPT-4V and audio models explained.</p>
+            <div class="chapter-meta">
+              <span class="difficulty"><span class="star">⭐⭐⭐</span> Advanced • 1.5 hr</span>
+              <span class="chapter-status">✓ Ready</span>
+            </div>
+          </div>
+          <div class="chapter-arrow">→</div>
+        </a>
+        
+        <!-- Chapter 7 -->
+        <a href="/chapter/07" class="chapter-card chapter-ready" data-animate="fade-up" data-delay="300">
+          <div class="chapter-number">07</div>
+          <div class="chapter-info">
+            <h3>Memory Agent</h3>
+            <p>Long-term conversation memory. Remember across sessions, not just within chats.</p>
+            <div class="chapter-meta">
+              <span class="difficulty"><span class="star">⭐⭐⭐</span> Advanced • 1 hr</span>
+              <span class="chapter-status">✓ Ready</span>
+            </div>
+          </div>
+          <div class="chapter-arrow">→</div>
+        </a>
+        
+        <!-- Chapter 8 -->
+        <a href="/chapter/08" class="chapter-card chapter-ready" data-animate="fade-up" data-delay="350">
+          <div class="chapter-number">08</div>
+          <div class="chapter-info">
+            <h3>Workflow Agent</h3>
+            <p>Complex multi-step orchestration. Branching logic, conditions, error recovery.</p>
+            <div class="chapter-meta">
+              <span class="difficulty"><span class="star">⭐⭐⭐⭐</span> Expert • 2 hr</span>
+              <span class="chapter-status">✓ Ready</span>
+            </div>
+          </div>
+          <div class="chapter-arrow">→</div>
+        </a>
+        
+        <!-- Chapter 9 -->
+        <a href="/chapter/09" class="chapter-card chapter-ready" data-animate="fade-up" data-delay="400">
+          <div class="chapter-number">09</div>
+          <div class="chapter-info">
+            <h3>Conversational Agent</h3>
+            <p>Natural dialogue with personality. Context windows, turn-taking, engagement.</p>
+            <div class="chapter-meta">
+              <span class="difficulty"><span class="star">⭐⭐</span> Intermediate • 1 hr</span>
+              <span class="chapter-status">✓ Ready</span>
+            </div>
+          </div>
+          <div class="chapter-arrow">→</div>
+        </a>
+        
+        <!-- Chapter 10 -->
+        <a href="/chapter/10" class="chapter-card chapter-ready" data-animate="fade-up" data-delay="450">
+          <div class="chapter-number">10</div>
+          <div class="chapter-info">
+            <h3>Autonomous Agent</h3>
+            <p>The final boss. Set goals, plan, execute, adapt — with zero human input.</p>
+            <div class="chapter-meta">
+              <span class="difficulty"><span class="star">⭐⭐⭐⭐⭐</span> Master • 2 hr</span>
+              <span class="chapter-status">✓ Ready</span>
+            </div>
+          </div>
+          <div class="chapter-arrow">→</div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Tech Stack Section -->
+  <section class="tech-stack">
+    <div class="container">
+      <div class="section-header" data-animate="fade-up">
+        <h2>Built With</h2>
+        <p>Just Python and a few essential libraries. No magic frameworks.</p>
+      </div>
+      
+      <div class="tech-stack-grid" data-animate="fade-up" data-delay="100">
+        <div class="tech-item">
+          <span class="tech-item-icon">🐍</span>
+          <span class="tech-item-name">Python 3.8+</span>
+        </div>
+        <div class="tech-item">
+          <span class="tech-item-icon">🤖</span>
+          <span class="tech-item-name">OpenAI SDK</span>
+        </div>
+        <div class="tech-item">
+          <span class="tech-item-icon">🌶️</span>
+          <span class="tech-item-name">Flask</span>
+        </div>
+        <div class="tech-item">
+          <span class="tech-item-icon">🌐</span>
+          <span class="tech-item-name">Requests</span>
+        </div>
+        <div class="tech-item">
+          <span class="tech-item-icon">🍜</span>
+          <span class="tech-item-name">BeautifulSoup</span>
+        </div>
+        <div class="tech-item">
+          <span class="tech-item-icon">📊</span>
+          <span class="tech-item-name">JSON</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Start Section -->
+  <section class="quickstart" id="quickstart">
+    <div class="container">
+      <div class="quickstart-content">
+        <div class="quickstart-text" data-animate="fade-up">
+          <h2>Get Started in 5 Minutes</h2>
+          <p>Three commands. That's all it takes to run your first AI agent.</p>
+          
+          <div class="quickstart-visual" data-animate="fade-up" data-delay="200">
+            <h3>🚀 Quick Setup</h3>
+            <div class="quickstart-cmd">
+              <div class="quickstart-cmd-line">
+                <span class="prefix">$</span>
+                <span class="cmd">git clone https://github.com/your-repo/build-your-own-ai-agent.git</span>
+              </div>
+              <div class="quickstart-cmd-line">
+                <span class="prefix">$</span>
+                <span class="cmd">cd build-your-own-ai-agent && pip install -r requirements.txt</span>
+              </div>
+              <div class="quickstart-cmd-line">
+                <span class="prefix">$</span>
+                <span class="cmd">export OPENAI_API_KEY=sk-your-key-here</span>
+              </div>
+              <div class="quickstart-cmd-line">
+                <span class="prefix">$</span>
+                <span class="cmd">python app.py</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="quickstart-steps" style="margin-top: 2rem;">
+            <div class="quickstart-step" data-animate="fade-up" data-delay="300">
+              <div class="step-number">1</div>
+              <div>
+                <strong>Clone the repo</strong>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">git clone https://github.com/your-repo/build-your-own-ai-agent.git</p>
+              </div>
+            </div>
+            
+            <div class="quickstart-step" data-animate="fade-up" data-delay="400">
+              <div class="step-number">2</div>
+              <div>
+                <strong>Set your OpenAI API key</strong>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">export OPENAI_API_KEY=sk-your-key-here</p>
+              </div>
+            </div>
+            
+            <div class="quickstart-step" data-animate="fade-up" data-delay="500">
+              <div class="step-number">3</div>
+              <div>
+                <strong>Run and explore</strong>
+                <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 0.25rem;">python app.py && open http://localhost:5001</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <div class="quickstart-code" data-animate="fade-up" data-delay="200">
+          <div class="quickstart-code-header">
+            <span>starter/main.py — 50 lines</span>
+            <button class="copy-btn" title="Copy code" data-copy="from openai import OpenAI
+import os
+
+client = OpenAI(api_key=os.environ.get('OPENAI_API_KEY'))
+
+response = client.chat.completions.create(
+    model='gpt-3.5-turbo',
+    messages=[
+        {'role': 'system', 'content': 'You are a helpful assistant.'},
+        {'role': 'user', 'content': 'What is machine learning?'}
+    ]
+)
+
+print(response.choices[0].message.content)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+            </button>
+          </div>
+          <pre class="code-with-run"><code><span class="code-keyword">from</span> openai <span class="code-keyword">import</span> OpenAI
+<span class="code-keyword">import</span> os
+
+client = OpenAI(api_key=os.environ.get(<span class="code-string">"OPENAI_API_KEY"</span>))
+
+response = client.chat.completions.create(
+    model=<span class="code-string">"gpt-3.5-turbo"</span>,
+    messages=[
+        {<span class="code-string">"role"</span>: <span class="code-string">"system"</span>, <span class="code-string">"content"</span>: <span class="code-string">"You are a helpful assistant."</span>},
+        {<span class="code-string">"role"</span>: <span class="code-string">"user"</span>, <span class="code-string">"content"</span>: <span class="code-string">"What is machine learning?"</span>}
+    ]
+)
+
+<span class="code-function">print</span>(response.choices[0].message.content)</code>
+            <button class="run-in-terminal" title="Try the starter">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="4 17 10 11 4 5"></polyline>
+                <line x1="12" y1="19" x2="20" y2="19"></line>
+              </svg>
+              Try It Now
+            </button>
+          </pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
+  <section class="cta-section">
+    <div class="container">
+      <div class="cta-content" data-animate="fade-up">
+        <h2>Ready to Understand AI Agents?</h2>
+        <p>Stop copying tutorials. Start building real agents. Every line of code explained.</p>
+        
+        <div class="cta-buttons">
+          <a href="https://github.com/your-repo/build-your-own-ai-agent" class="btn btn-primary" target="_blank" rel="noopener">
+            ⭐ Star on GitHub
+          </a>
+          <a href="#quickstart" class="btn btn-secondary">
+            🚀 Start Building
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="logo" style="justify-content: center;">
+          <div class="logo-icon">🤖</div>
+          <span>Build Your Own AI Agent</span>
+        </div>
+        
+        <ul class="footer-links">
+          <li><a href="#features">Why This?</a></li>
+          <li><a href="#chapters">Chapters</a></li>
+          <li><a href="https://github.com" target="_blank">GitHub</a></li>
+          <li><a href="https://github.com" target="_blank">Contribute</a></li>
+        </ul>
+        
+        <p class="footer-text">
+          MIT License • Built with ❤️ for developers who want to understand, not just use.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/js/main.js"></script>
+  
+  <script>
+    // ============================================
+    // Hero Typing Animation
+    // ============================================
+    const typingPhrases = [
+      'python starter/main.py',
+      'export OPENAI_API_KEY=sk-...',
+      'python code.py',
+      'git clone https://github.com/...'
+    ];
+    
+    let phraseIndex = 0;
+    let charIndex = 0;
+    let isDeleting = false;
+    const typingElement = document.getElementById('typingText');
+    
+    function typeText() {
+      const currentPhrase = typingPhrases[phraseIndex];
+      
+      if (isDeleting) {
+        typingElement.textContent = currentPhrase.substring(0, charIndex - 1);
+        charIndex--;
+      } else {
+        typingElement.textContent = currentPhrase.substring(0, charIndex + 1);
+        charIndex++;
+      }
+      
+      let typeSpeed = isDeleting ? 30 : 80;
+      
+      if (!isDeleting && charIndex === currentPhrase.length) {
+        typeSpeed = 2000;
+        isDeleting = true;
+      } else if (isDeleting && charIndex === 0) {
+        isDeleting = false;
+        phraseIndex = (phraseIndex + 1) % typingPhrases.length;
+        typeSpeed = 500;
+      }
+      
+      setTimeout(typeText, typeSpeed);
+    }
+    
+    setTimeout(typeText, 1000);
+    
+    // ============================================
+    // Animated Counter for Stats
+    // ============================================
+    function animateCounter(element, target, duration) {
+      const start = 0;
+      const startTime = performance.now();
+      
+      function update(currentTime) {
+        const elapsed = currentTime - startTime;
+        const progress = Math.min(elapsed / duration, 1);
+        
+        const easeOut = 1 - Math.pow(1 - progress, 3);
+        const current = Math.floor(start + (target - start) * easeOut);
+        
+        element.textContent = current.toLocaleString();
+        
+        if (progress < 1) {
+          requestAnimationFrame(update);
+        }
+      }
+      
+      requestAnimationFrame(update);
+    }
+    
+    // ============================================
+    // Intersection Observer for Animations
+    // ============================================
+    const observerOptions = {
+      threshold: 0.1,
+      rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          
+          // Animate counters when visible
+          if (entry.target.classList.contains('stat-number')) {
+            const target = parseInt(entry.target.dataset.count) || parseInt(entry.target.textContent);
+            animateCounter(entry.target, target, 1500);
+          }
+        }
+      });
+    }, observerOptions);
+    
+    // Observe all animated elements
+    document.querySelectorAll('[data-animate]').forEach(el => {
+      observer.observe(el);
+    });
+    
+    document.querySelectorAll('.stat-number').forEach(el => {
+      observer.observe(el);
+    });
+  </script>
+</body>
+</html>

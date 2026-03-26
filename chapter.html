@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapter {{chapter.id}}: {{chapter.title}} | Build Your Own AI Agent</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+  
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🤖</div>
+        <span>Build Your Own AI Agent</span>
+      </a>
+      <nav class="nav">
+        <ul class="nav-links">
+          <li><a href="/#features">Features</a></li>
+          <li><a href="/#chapters">Chapters</a></li>
+          <li><a href="/">Home</a></li>
+          <li><a href="https://github.com" target="_blank">GitHub</a></li>
+        </ul>
+        <a href="https://github.com" class="github-btn" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+          </svg>
+          Star
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Chapter Content -->
+  <main class="chapter-page">
+    <div class="container">
+      <div class="chapter-header">
+        <div class="chapter-label">
+          <a href="/">← Back to All Chapters</a>
+        </div>
+        <h1>Chapter {{chapter.id}}: {{chapter.title}}</h1>
+        <p class="chapter-subtitle">{{chapter.subtitle}}</p>
+      </div>
+      
+      <div class="chapter-content">
+        <!-- Main Content Area -->
+        <div class="chapter-main">
+          <h2>📖 Overview</h2>
+          <p>{{chapter.description}}</p>
+          
+          <h2 style="margin-top: 2rem;">💻 The Code</h2>
+          <p>Here's the complete implementation. Don't worry if this looks complex — we'll break it down below.</p>
+          
+          <div class="code-block" style="background: var(--bg-tertiary); border-radius: 12px; padding: 1.5rem; margin-top: 1rem; overflow-x: auto;">
+            <pre style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 0.875rem; line-height: 1.8; color: #e0e0e0;"><code>{{ code_content | escape }}</code></pre>
+          </div>
+          
+          <h2 style="margin-top: 2rem;">🔍 Code Breakdown</h2>
+          
+          <h3 style="color: var(--accent-cyan); margin-top: 1.5rem;">1. Import and Setup</h3>
+          <p>We start by importing the OpenAI library and getting the API key from environment variables. This keeps your credentials secure.</p>
+          
+          <h3 style="color: var(--accent-cyan); margin-top: 1.5rem;">2. Creating the Client</h3>
+          <p>The <code style="background: var(--bg-tertiary); padding: 0.2rem 0.5rem; border-radius: 4px;">OpenAI()</code> client handles all communication with OpenAI's servers. You just pass your API key once.</p>
+          
+          <h3 style="color: var(--accent-cyan); margin-top: 1.5rem;">3. The Chat Completions API</h3>
+          <p>The core of chatbots is the <code style="background: var(--bg-tertiary); padding: 0.2rem 0.5rem; border-radius: 4px;">chat.completions.create()</code> method. You send:</p>
+          <ul style="margin-left: 1.5rem; margin-top: 0.5rem; color: var(--text-secondary);">
+            <li><strong>model</strong>: Which AI model to use (gpt-3.5-turbo is fast and cheap)</li>
+            <li><strong>messages</strong>: The conversation history (system, user, assistant roles)</li>
+            <li><strong>max_tokens</strong>: How long the response can be</li>
+            <li><strong>temperature</strong>: How creative/随机 the responses are</li>
+          </ul>
+          
+          <h3 style="color: var(--accent-cyan); margin-top: 1.5rem;">4. Extracting the Response</h3>
+          <p>The API returns an object with a <code style="background: var(--bg-tertiary); padding: 0.2rem 0.5rem; border-radius: 4px;">choices</code> array. We grab the first one and get its <code style="background: var(--bg-tertiary); padding: 0.2rem 0.5rem; border-radius: 4px;">message.content</code>.</p>
+          
+          <h2 style="margin-top: 2rem;">🧪 Key Concepts</h2>
+          <ul style="margin-left: 1.5rem; margin-top: 1rem; line-height: 2;">
+            <li style="color: var(--text-secondary);"><strong>Messages Array</strong>: The conversation is a list of message objects, each with a role (system, user, assistant) and content.</li>
+            <li style="color: var(--text-secondary);"><strong>System Message</strong>: Sets the AI's personality and behavior. Use this to make the bot sound like a specific character or have specific expertise.</li>
+            <li style="color: var(--text-secondary);"><strong>Temperature</strong>: Controls randomness. 0.0 = deterministic (same input = same output). 1.0 = very creative/随机.</li>
+            <li style="color: var(--text-secondary);"><strong>max_tokens</strong>: Limits response length. Set this to prevent runaway responses and control costs.</li>
+          </ul>
+          
+          <h2 style="margin-top: 2rem;">🚀 Next Steps</h2>
+          <p style="color: var(--text-secondary);">Congratulations! You've built a working AI chatbot. Here's what to try next:</p>
+          <ul style="margin-left: 1.5rem; margin-top: 0.5rem; line-height: 2; color: var(--text-secondary);">
+            <li>Try different models (gpt-4, gpt-4-turbo)</li>
+            <li>Add conversation history for multi-turn chats</li>
+            <li>Build a web interface (we'll cover this in upcoming chapters)</li>
+            <li>Add error handling for API failures</li>
+          </ul>
+        </div>
+        
+        <!-- Sidebar -->
+        <aside class="chapter-sidebar">
+          <!-- Live Demo -->
+          {% if chapter.status == 'ready' %}
+          <div class="demo-card">
+            <div class="demo-card-header">
+              <span>🎮</span> Live Demo
+            </div>
+            <div class="demo-card-body" style="padding: 0;">
+              <div id="chatDemo"></div>
+            </div>
+          </div>
+          {% else %}
+          <div class="demo-card">
+            <div class="demo-card-header">
+              <span>🚧</span> Demo Coming Soon
+            </div>
+            <div class="demo-card-body">
+              <p style="color: var(--text-secondary); font-size: 0.9rem;">
+                This chapter's interactive demo will be available soon. In the meantime, check out Chapter 1's working demo!
+              </p>
+            </div>
+          </div>
+          {% endif %}
+          
+          <!-- Key Takeaways -->
+          <div class="key-takeaways">
+            <h3>
+              <span style="font-size: 1.2rem;">📌</span>
+              Key Takeaways
+            </h3>
+            <ul>
+              {% for concept in chapter.key_concepts %}
+              <li>{{ concept }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+          
+          <!-- Chapter Navigation -->
+          <div style="margin-top: 1.5rem; display: flex; gap: 0.75rem;">
+            {% if chapter.id != '01' %}
+            <a href="/chapter/{{ '%02d'|format(chapter.id|int - 1) }}" class="btn btn-secondary" style="flex: 1; justify-content: center;">
+              ← Previous
+            </a>
+            {% endif %}
+            {% if chapter.status == 'ready' and chapter.id != '10' %}
+            <a href="/chapter/{{ '%02d'|format(chapter.id|int + 1) }}" class="btn btn-primary" style="flex: 1; justify-content: center;">
+              Next →
+            </a>
+            {% endif %}
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="logo" style="justify-content: center;">
+          <div class="logo-icon">🤖</div>
+          <span>Build Your Own AI Agent</span>
+        </div>
+        
+        <ul class="footer-links">
+          <li><a href="/#features">Features</a></li>
+          <li><a href="/#chapters">Chapters</a></li>
+          <li><a href="https://github.com" target="_blank">GitHub</a></li>
+        </ul>
+        
+        <p class="footer-text">
+          MIT License • Built with ❤️ for the AI community
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>
