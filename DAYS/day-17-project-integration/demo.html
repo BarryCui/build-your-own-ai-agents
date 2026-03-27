@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 17 - 项目整合 | AI Agent 21天修炼</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { color: #94a3b8; font-size: 1.1em; }
+        .progress-bar {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 3px;
+            margin: 20px auto;
+            max-width: 400px;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            height: 20px;
+            border-radius: 20px;
+            width: 81%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 20px 0;
+        }
+        .section h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .flow-diagram {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .flow-step {
+            display: flex;
+            align-items: center;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 8px;
+            margin: 8px 0;
+            transition: transform 0.2s;
+        }
+        .flow-step:hover {
+            transform: translateX(5px);
+        }
+        .flow-step .num {
+            background: rgba(255,255,255,0.2);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 12px;
+            font-weight: bold;
+        }
+        .flow-arrow {
+            text-align: center;
+            color: #00d4ff;
+            font-size: 1.2em;
+            padding: 5px 0;
+        }
+        .security-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .security-card {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+        }
+        .security-card .icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        .security-card h3 {
+            color: #fff;
+            margin-bottom: 8px;
+            font-size: 1em;
+        }
+        .security-card p {
+            color: #94a3b8;
+            font-size: 0.85em;
+        }
+        .code-block {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            overflow-x: auto;
+        }
+        .log-entry {
+            font-family: monospace;
+            font-size: 0.85em;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .log-entry .time { color: #7c3aed; }
+        .log-entry .level { color: #58a6ff; }
+        .log-entry .msg { color: #c9d1d9; }
+        .checklist li {
+            padding: 8px 0;
+            color: #94a3b8;
+        }
+        .checklist li::before {
+            content: '☐ ';
+            color: #00d4ff;
+        }
+        .tip-box {
+            background: rgba(255, 193, 7, 0.1);
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .tip-box strong { color: #ffc107; }
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔗 Day 17: 项目整合</h1>
+            <p class="subtitle">Week 3 - Production & Launch</p>
+            <div class="progress-bar">
+                <div class="progress-fill">Day 17/21 (81%)</div>
+            </div>
+        </header>
+        
+        <div class="section">
+            <h2>📊 完整数据流</h2>
+            <div class="flow-diagram">
+                <div class="flow-step">
+                    <span class="num">1</span>
+                    <span>📥 用户输入 → 输入过滤验证</span>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step">
+                    <span class="num">2</span>
+                    <span>🧠 NLU 解析 → 意图识别 + 实体提取</span>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step">
+                    <span class="num">3</span>
+                    <span>📚 RAG 检索 → 知识库向量搜索</span>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step">
+                    <span class="num">4</span>
+                    <span>🤖 LLM 生成 → 组装上下文 + 生成回复</span>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step">
+                    <span class="num">5</span>
+                    <span>🔍 输出审核 → 敏感词过滤 + 脱敏</span>
+                </div>
+                <div class="flow-arrow">↓</div>
+                <div class="flow-step">
+                    <span class="num">6</span>
+                    <span>📤 返回响应 → 保存历史 + 记录日志</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🔒 安全机制</h2>
+            <div class="security-grid">
+                <div class="security-card">
+                    <div class="icon">🛡️</div>
+                    <h3>输入过滤</h3>
+                    <p>XSS/SQL注入检测<br>长度限制<br>敏感词屏蔽</p>
+                </div>
+                <div class="security-card">
+                    <div class="icon">🔒</div>
+                    <h3>速率限制</h3>
+                    <p>每用户 10次/分钟<br>IP 限流<br>指数退避</p>
+                </div>
+                <div class="security-card">
+                    <div class="icon">🔍</div>
+                    <h3>输出审核</h3>
+                    <p>敏感信息脱敏<br>幻觉检测<br>格式检查</p>
+                </div>
+            </div>
+            
+            <div class="code-block">
+<span style="color: #8b949e;"># 速率限制示例</span>
+limiter = <span style="color: #79c0ff;">RateLimiter</span>(max_calls=<span style="color: #a5d6ff;">10</span>, window_seconds=<span style="color: #a5d6ff;">60</span>)
+
+<span style="color: #ff7b72;">if not</span> limiter.is_allowed(session_id):
+    <span style="color: #ff7b72;">raise</span> <span style="color: #79c0ff;">AppError</span>(<span style="color: #a5d6ff;">"RATE_LIMIT"</span>, <span style="color: #a5d6ff;">"请求过于频繁"</span>)
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>📝 日志系统</h2>
+            <div class="code-block">
+<span style="color: #8b949e;"># 日志输出示例</span>
+<span style="color: #ff7b72;">2024-01-15 10:23:45</span> - agent_system - INFO - 处理消息
+    session_id=<span style="color: #a5d6ff;">"sess_123"</span> input_length=<span style="color: #a5d6ff;">25</span>
+
+<span style="color: #ff7b72;">2024-01-15 10:23:45</span> - agent_system - INFO - 回复生成成功
+    session_id=<span style="color: #a5d6ff;">"sess_123"</span> latency_ms=<span style="color: #a5d6ff;">1523</span>
+
+<span style="color: #ff7b72;">2024-01-15 10:23:46</span> - agent_system - WARNING - 内存使用率较高
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>✅ 验收清单</h2>
+            <ul class="checklist">
+                <li>各模块接口定义清晰，可独立测试</li>
+                <li>数据流完整，从输入到输出无断点</li>
+                <li>输入过滤生效（长度、敏感词）</li>
+                <li>速率限制生效</li>
+                <li>输出审核生效（敏感词脱敏）</li>
+                <li>日志正常输出到文件和控制台</li>
+                <li>至少 3 个集成测试通过</li>
+                <li>错误处理完整，有统一响应格式</li>
+            </ul>
+            
+            <div class="tip-box">
+                <strong>💡 提示:</strong> 整合阶段最常见的问题是"接口不匹配"和"状态混乱"。
+                建议先写接口文档，再实现代码。测试时要 Mock 外部依赖，确保单元测试稳定。
+            </div>
+        </div>
+        
+        <footer>
+            <p>💪 Day 17 完成！明天我们将学习 Docker 容器化 🐳</p>
+            <p style="margin-top: 10px;">课程进度：██████████████████████████████░░░░░░ 81%</p>
+        </footer>
+    </div>
+</body>
+</html>

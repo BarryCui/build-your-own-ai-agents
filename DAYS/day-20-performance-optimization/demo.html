@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 20 - 性能优化 | AI Agent 21天修炼</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { color: #94a3b8; font-size: 1.1em; }
+        .progress-bar {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 3px;
+            margin: 20px auto;
+            max-width: 400px;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            height: 20px;
+            border-radius: 20px;
+            width: 95%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 20px 0;
+        }
+        .section h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .code-block {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            overflow-x: auto;
+        }
+        .optimization-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .opt-card {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 15px;
+        }
+        .opt-card h3 { color: #00d4ff; margin-bottom: 8px; }
+        .opt-card .before { color: #f85149; text-decoration: line-through; }
+        .opt-card .after { color: #3fb950; }
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+        .metric-card {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+        }
+        .metric-card .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+        .metric-card .label {
+            font-size: 0.8em;
+            color: #94a3b8;
+            margin-top: 5px;
+        }
+        .tip-box {
+            background: rgba(255, 193, 7, 0.1);
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .tip-box strong { color: #ffc107; }
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🚀 Day 20: 性能优化</h1>
+            <p class="subtitle">Week 3 - Production & Launch</p>
+            <div class="progress-bar">
+                <div class="progress-fill">Day 20/21 (95%)</div>
+            </div>
+        </header>
+        
+        <div class="section">
+            <h2>💰 Token 成本优化</h2>
+            <div class="optimization-grid">
+                <div class="opt-card">
+                    <h3>Prompt 压缩</h3>
+                    <p class="before">你的角色是一个客服助手。你应该礼貌地回答...</p>
+                    <p class="after">✓ 你是客服助手</p>
+                </div>
+                <div class="opt-card">
+                    <h3>历史截断</h3>
+                    <p class="before">保留全部对话历史</p>
+                    <p class="after">✓ 只保留最近 N 条 + 摘要</p>
+                </div>
+                <div class="opt-card">
+                    <h3>检索优化</h3>
+                    <p class="before">检索 top_k=10</p>
+                    <p class="after">✓ 检索 top_k=3</p>
+                </div>
+                <div class="opt-card">
+                    <h3>响应缓存</h3>
+                    <p class="before">重复问题重新调用 LLM</p>
+                    <p class="after">✓ 缓存命中直接返回</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>📊 关键监控指标</h2>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="value">P99</div>
+                    <div class="label">延迟 (毫秒)</div>
+                </div>
+                <div class="metric-card">
+                    <div class="value">5%</div>
+                    <div class="label">错误率</div>
+                </div>
+                <div class="metric-card">
+                    <div class="value">60%</div>
+                    <div class="label">缓存命中率</div>
+                </div>
+                <div class="metric-card">
+                    <div class="value">80%</div>
+                    <div class="label">Token 节省</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>⚡ 并发处理示例</h2>
+            <div class="code-block">
+<span style="color: #8b949e;"># 异步并发调用</span>
+<span style="color: #ff7b72;">async def</span> <span style="color: #d2a8ff;">bounded_concurrent</span>(tasks, max_concurrent=<span style="color: #a5d6ff;">5</span>):
+    semaphore = <span style="color: #79c0ff;">asyncio.Semaphore</span>(max_concurrent)
+    
+    <span style="color: #ff7b72;">async def</span> <span style="color: #d2a8ff;">bounded</span>(task):
+        <span style="color: #ff7b72;">async with</span> semaphore:
+            <span style="color: #ff7b72;">return await</span> task
+    
+    results = <span style="color: #ff7b72;">await</span> <span style="color: #79c0ff;">asyncio.gather</span>(*[bounded(t) <span style="color: #ff7b72;">for</span> t <span style="color: #ff7b72;">in</span> tasks])
+    <span style="color: #ff7b72;">return</span> results
+            </div>
+        </div>
+        
+        <div class="section">
+            <div class="tip-box">
+                <strong>💡 提示:</strong> 运行 <code>python code.py</code> 演示 Token 优化、LRU 缓存、
+                异步并发等核心功能！
+            </div>
+        </div>
+        
+        <footer>
+            <p>🎓 明天就是毕业典礼了！坚持住！</p>
+            <p style="margin-top: 10px;">课程进度：█████████████████████████████████░░░░░ 95%</p>
+        </footer>
+    </div>
+</body>
+</html>

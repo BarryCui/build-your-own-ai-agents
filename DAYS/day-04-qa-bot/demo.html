@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 04 Demo | Q&A Bot 交互演示</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #0a0a0f;
+            color: #e0e0e0;
+            font-family: 'Space Grotesk', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.03);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 0.75rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .navbar-brand {
+            font-size: 0.9rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .navbar-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #888;
+        }
+
+        .status-dot.demo {
+            background: #f59e0b;
+        }
+
+        .status-dot.live {
+            background: #22c55e;
+        }
+
+        .container {
+            flex: 1;
+            max-width: 760px;
+            margin: 0 auto;
+            width: 100%;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chat-header h1 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .chat-header p {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .chat-window {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 20px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 420px;
+            max-height: 580px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 1.5rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            scroll-behavior: smooth;
+        }
+
+        .message {
+            max-width: 82%;
+            padding: 0.85rem 1.1rem;
+            border-radius: 16px;
+            font-size: 0.92rem;
+            line-height: 1.65;
+            animation: fadeIn 0.25s ease-out;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, rgba(0, 212, 255, 0.18), rgba(0, 212, 255, 0.08));
+            border: 1px solid rgba(0, 212, 255, 0.25);
+            color: #e8f4f8;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message.assistant.demo {
+            border-color: rgba(245, 158, 11, 0.25);
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .message.assistant .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 4px 0;
+        }
+
+        .message.assistant .typing-indicator span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #555;
+            animation: bounce 1.2s infinite;
+        }
+
+        .message.assistant .typing-indicator span:nth-child(2) { animation-delay: 0.15s; }
+        .message.assistant .typing-indicator span:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); background: #555; }
+            30% { transform: translateY(-6px); background: #888; }
+        }
+
+        .chat-input-area {
+            padding: 1rem 1.25rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        .quick-prompts {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+
+        .quick-btn {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 0.35rem 0.85rem;
+            font-size: 0.75rem;
+            color: #aaa;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+
+        .quick-btn:hover {
+            background: rgba(0, 212, 255, 0.1);
+            border-color: rgba(0, 212, 255, 0.3);
+            color: #00d4ff;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 0.6rem;
+            align-items: center;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .chat-input:focus {
+            border-color: rgba(0, 212, 255, 0.4);
+        }
+
+        .chat-input::placeholder {
+            color: #555;
+        }
+
+        .send-btn {
+            padding: 0.8rem 1.4rem;
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.1s;
+        }
+
+        .send-btn:hover {
+            opacity: 0.9;
+        }
+
+        .send-btn:active {
+            transform: scale(0.97);
+        }
+
+        .send-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .info-cards {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+
+        .info-card {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .info-card h4 {
+            font-size: 0.78rem;
+            color: #888;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .info-card p {
+            font-size: 0.82rem;
+            color: #aaa;
+            line-height: 1.5;
+        }
+
+        .info-card code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            background: rgba(0, 212, 255, 0.1);
+            color: #00d4ff;
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .info-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .message {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <span class="navbar-brand">🤖 AI Agent 课程 · Day 04</span>
+        <div class="navbar-status">
+            <span class="status-dot demo" id="statusDot"></span>
+            <span id="statusText">Demo 模式</span>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="chat-header">
+            <h1>Q&A Bot 演示</h1>
+            <p>基于 OpenAI API 的多轮对话问答系统 — Demo 模式</p>
+        </div>
+
+        <div class="chat-window">
+            <div class="chat-messages" id="chatMessages">
+                <div class="message assistant demo">
+👋 你好！我是 Q&A Bot 演示。
+
+在 Demo 模式下，我会根据关键词返回预设回答。
+
+💡 提示：点击下方快捷问题体验，或直接输入你想问的内容。设置 <code>OPENAI_API_KEY</code> 后可连接真实 GPT 模型！
+                </div>
+            </div>
+
+            <div class="chat-input-area">
+                <div class="quick-prompts">
+                    <button class="quick-btn" onclick="sendQuick('什么是AI Agent？')">什么是AI Agent？</button>
+                    <button class="quick-btn" onclick="sendQuick('Python和JavaScript有什么区别？')">Python vs JS</button>
+                    <button class="quick-btn" onclick="sendQuick('你好')">打招呼</button>
+                    <button class="quick-btn" onclick="sendQuick('什么是REST API？')">REST API</button>
+                    <button class="quick-btn" onclick="sendQuick('如何学习编程？')">如何学编程</button>
+                </div>
+                <div class="input-row">
+                    <input
+                        type="text"
+                        class="chat-input"
+                        id="userInput"
+                        placeholder="输入你的问题..."
+                        onkeydown="if(event.key==='Enter'&&!event.shiftKey)sendMessage()"
+                    >
+                    <button class="send-btn" id="sendBtn" onclick="sendMessage()">发送</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-cards">
+            <div class="info-card">
+                <h4>💡 System Prompt</h4>
+                <p>Bot 行为由 System Prompt 定义。本 Demo 的 Bot 是一个乐于助人的 AI 助手，会清晰准确地回答问题。</p>
+            </div>
+            <div class="info-card">
+                <h4>🔄 对话历史</h4>
+                <p>每次对话都会记住之前的上下文。输入 <code>reset</code> 可以清空历史，重新开始。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // Demo 模式预设回答
+        // ============================================================
+
+        const DEMO_RESPONSES = {
+            // 精确匹配
+            "什么是ai agent？": "AI Agent（人工智能代理）是能感知环境、做出决策并执行动作的智能系统。与普通 AI 的区别在于：普通 AI 只能回答问题，而 Agent 可以主动做事——比如自动搜索信息、调用工具、完成任务。",
+            "什么是aiagent？": "AI Agent（人工智能代理）是能感知环境、做出决策并执行动作的智能系统。与普通 AI 的区别在于：普通 AI 只能回答问题，而 Agent 可以主动做事——比如自动搜索信息、调用工具、完成任务。",
+            "什么是ai": "AI（人工智能）是让计算机具有人类智能的技术，包括学习、推理、感知等能力。当前最流行的 AI 类型是基于大语言模型（LLM）的生成式 AI，比如 GPT。",
+            "什么是python": "Python 是一种高级编程语言，以简洁易读的语法著称。它应用广泛：Web 开发（Django、Flask）、数据分析（Pandas、NumPy）、人工智能（TensorFlow、PyTorch）都离不开 Python。",
+            "什么是flask": "Flask 是一个轻量级的 Python Web 框架，核心简单但扩展性强。使用 Flask 可以快速构建 REST API 和 Web 应用。它的设计理念是「微框架」——保持核心精简，需要什么功能再加。",
+            "你好": "你好！有什么我可以帮助你的吗？你可以问我关于 Python、AI、编程概念等问题。",
+            "嗨": "嗨！很高兴见到你！有什么技术问题想问吗？",
+
+            // 关键词匹配
+            "python和javascript有什么区别": "Python 和 JavaScript 是两种不同的编程语言：\n\n1. 用途：Python 适合后端、数据分析、AI；JavaScript 主攻前端 Web 开发（也能做后端 Node.js）\n2. 语法：Python 用缩进表示代码块；JavaScript 用大括号\n3. 运行方式：Python 在服务器端运行；JavaScript 主要在浏览器中运行\n\n两者都是入门友好的语言，选哪个取决于你的目标方向！",
+            "python vs js": "Python 和 JavaScript 是两种不同的编程语言：\n\n1. 用途：Python 适合后端、数据分析、AI；JavaScript 主攻前端 Web 开发（也能做后端 Node.js）\n2. 语法：Python 用缩进表示代码块；JavaScript 用大括号\n3. 运行方式：Python 在服务器端运行；JavaScript 主要在浏览器中运行\n\n两者都是入门友好的语言，选哪个取决于你的目标方向！",
+            "什么是api": "API（Application Programming Interface）是应用程序接口，简单来说就是软件之间通信的桥梁。比如 OpenAI API 让你可以发送文字给 GPT 模型，模型返回回答——你不需要懂模型怎么工作的，只需要知道怎么「问」它。",
+            "什么是rest api": "REST API 是一种设计风格，用于构建 Web 服务接口。它基于 HTTP 协议，使用 GET/POST/PUT/DELETE 等方法操作资源。比如 GET /users 获取用户列表，POST /users 创建新用户。Flask 可以轻松创建 REST API。",
+            "如何学习编程": "学习编程的建议：\n\n1. 选一门语言（推荐 Python，语法简单）\n2. 动手实践 > 看教程（每天写代码，哪怕 30 分钟）\n3. 从小项目开始（计算器、待办清单、小游戏）\n4. 学会读错误信息（报错是最好的老师）\n5. 善用搜索引擎和 AI 助手（但别依赖！）",
+            "怎么学习编程": "学习编程的建议：\n\n1. 选一门语言（推荐 Python，语法简单）\n2. 动手实践 > 看教程（每天写代码，哪怕 30 分钟）\n3. 从小项目开始（计算器、待办清单、小游戏）\n4. 学会读错误信息（报错是最好的老师）\n5. 善用搜索引擎和 AI 助手（但别依赖！）",
+        };
+
+        // 用于关键词模糊匹配
+        const KEYWORD_RESPONSES = [
+            {
+                keywords: ["什么是", "what is", "解释", "讲解"],
+                response: "这是个好问题！涉及的概念需要一些背景知识。Demo 模式下建议你设置 OPENAI_API_KEY 后深入探讨。"
+            },
+            {
+                keywords: ["代码", "写代码", "程序", "怎么写"],
+                response: "写代码的核心是：理解需求 → 拆解步骤 → 用代码表达。在 Python 中多动手实践，遇到报错别慌，那是最好的学习机会！"
+            },
+            {
+                keywords: ["错误", "报错", "bug", "调试"],
+                response: "遇到错误是每个程序员的日常！建议：1. 仔细读报错信息 2. 把报错复制到搜索引擎 3. 问 AI 助手具体原因。记住：每个 bug 都是学习的机会。"
+            },
+            {
+                keywords: ["部署", "上线", "服务器", "deploy", "railway", "render"],
+                response: "部署是将代码发布到云服务器让所有人访问的过程。Day 06 会详细介绍！简单说就是：1. 把代码上传到 GitHub 2. 在 Railway/Render 连接仓库 3. 设置环境变量 4. 自动部署完成！"
+            },
+            {
+                keywords: ["列表", "字典", "元组", "数据结构"],
+                response: "Python 的内置数据结构：列表(list)是可变的有序序列，用方括号[]；字典(dict)是键值对，用花括号{}；元组(tuple)是不可变的列表，用圆括号()。选择哪种取决于是否需要修改数据和查找方式。"
+            },
+        ];
+
+        // ============================================================
+        // 聊天状态
+        // ============================================================
+
+        let messages = [];
+        const chatMessages = document.getElementById('chatMessages');
+        const userInput = document.getElementById('userInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        // ============================================================
+        // 核心函数
+        // ============================================================
+
+        function sendQuick(text) {
+            document.getElementById('userInput').value = text;
+            sendMessage();
+        }
+
+        function sendMessage() {
+            const text = userInput.value.trim();
+            if (!text) return;
+
+            // 添加用户消息
+            addMessage(text, 'user');
+            messages.push({ role: 'user', content: text });
+            userInput.value = '';
+            sendBtn.disabled = true;
+
+            // 模拟打字效果
+            const typingMsg = addMessage('', 'assistant demo', true);
+
+            // 延迟后返回回答
+            setTimeout(() => {
+                typingMsg.remove();
+                const response = getDemoResponse(text);
+                addMessage(response, 'assistant demo');
+                messages.push({ role: 'assistant', content: response });
+                sendBtn.disabled = false;
+            }, 900);
+        }
+
+        function addMessage(text, role, isTyping = false) {
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+
+            if (isTyping) {
+                div.innerHTML = '<div class="typing-indicator"><span></span><span></span><span></span></div>';
+            } else {
+                div.textContent = text;
+            }
+
+            chatMessages.appendChild(div);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+            return div;
+        }
+
+        function getDemoResponse(question) {
+            const q = question.toLowerCase().trim();
+
+            // 精确匹配
+            if (DEMO_RESPONSES[q]) {
+                return DEMO_RESPONSES[q];
+            }
+
+            // 关键词匹配
+            for (const item of KEYWORD_RESPONSES) {
+                if (item.keywords.some(kw => q.includes(kw))) {
+                    return item.response;
+                }
+            }
+
+            // 默认回复
+            return `你问：「${question}」\n\n这是个好问题！在 Demo 模式下，我会尽力回答，但设置 OPENAI_API_KEY 后，GPT 可以给你更精确、更深入的回答。\n\n你可以尝试问：\n• 什么是 AI Agent？\n• Python 和 JavaScript 有什么区别？\n• 什么是 REST API？`;
+        }
+
+        // ============================================================
+        // 初始化
+        // ============================================================
+
+        userInput.focus();
+    </script>
+
+</body>
+</html>

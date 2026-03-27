@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 9: Tool Agent 实战演示</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+      min-height: 100vh;
+      padding: 2rem;
+      color: #e0e0e0;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    h1 {
+      color: #00d4ff;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .panel {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .panel-title {
+      color: #00ff88;
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .demo-area {
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin: 1rem 0;
+    }
+    .query-input {
+      width: 100%;
+      padding: 1rem;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+    .query-input:focus {
+      outline: none;
+      border-color: #00d4ff;
+    }
+    .btn {
+      background: linear-gradient(135deg, #00d4ff, #00ff88);
+      color: #000;
+      border: none;
+      padding: 0.75rem 2rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn:hover {
+      opacity: 0.9;
+    }
+    .result {
+      background: rgba(0,0,0,0.4);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+      font-family: monospace;
+      white-space: pre-wrap;
+    }
+    .flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      padding: 1rem;
+      flex-wrap: wrap;
+    }
+    .flow-step {
+      background: rgba(0,212,255,0.1);
+      border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      text-align: center;
+      min-width: 120px;
+    }
+    .flow-arrow {
+      color: #00d4ff;
+      font-size: 1.5rem;
+    }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin: 1rem 0;
+    }
+    .tool-card {
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 1rem;
+      border-left: 3px solid #00ff88;
+    }
+    .tool-name {
+      color: #ffaa00;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    .tool-desc {
+      font-size: 0.85rem;
+      color: #a0a0a0;
+    }
+    .log-entry {
+      padding: 0.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-family: monospace;
+      font-size: 0.9rem;
+    }
+    .log-time {
+      color: #666;
+      margin-right: 0.5rem;
+    }
+    .log-user { color: #00d4ff; }
+    .log-tool { color: #ffaa00; }
+    .log-assistant { color: #00ff88; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      margin-right: 0.25rem;
+    }
+    .badge-async { background: rgba(138,43,226,0.3); color: #da70d6; }
+    .badge-retry { background: rgba(255,165,0,0.3); color: #ffa500; }
+    .badge-error { background: rgba(255,68,68,0.3); color: #ff4444; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔧 Day 9: Tool Agent 实战演示</h1>
+    
+    <div class="panel">
+      <div class="panel-title">⚡ 并行执行流程</div>
+      <div class="flow">
+        <div class="flow-step">
+          <div>👤 用户提问</div>
+          <div style="font-size:0.8rem;color:#888">"北京上海天气"</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div>🧠 LLM 决策</div>
+          <div style="font-size:0.8rem;color:#888">并行调用 2 个工具</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div>⚡ asyncio.gather</div>
+          <div style="font-size:0.8rem;color:#888">并行执行</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div>📊 汇总结果</div>
+          <div style="font-size:0.8rem;color:#888">0.5s 完成</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🔧 可用工具列表</div>
+      <div class="tool-grid">
+        <div class="tool-card">
+          <div class="tool-name">🌤️ get_weather</div>
+          <div class="tool-desc">查询城市天气信息，支持摄氏/华氏度</div>
+          <div style="margin-top:0.5rem;">
+            <span class="badge badge-async">异步</span>
+            <span class="badge badge-retry">重试</span>
+          </div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">🔍 search_code</div>
+          <div class="tool-desc">搜索代码示例和文档</div>
+          <div style="margin-top:0.5rem;">
+            <span class="badge badge-async">异步</span>
+            <span class="badge badge-retry">重试</span>
+          </div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">🧮 calculate</div>
+          <div class="tool-desc">执行数学表达式计算</div>
+          <div style="margin-top:0.5rem;">
+            <span class="badge badge-async">异步</span>
+          </div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">📰 get_news</div>
+          <div class="tool-desc">获取最新新闻资讯</div>
+          <div style="margin-top:0.5rem;">
+            <span class="badge badge-async">异步</span>
+            <span class="badge badge-retry">重试</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🧪 交互式演示</div>
+      <div class="demo-area">
+        <input type="text" class="query-input" id="queryInput" placeholder="输入你的问题，如：北京天气怎么样？" value="北京今天天气怎么样？">
+        <button class="btn" onclick="simulateQuery()">执行查询</button>
+        
+        <div class="result" id="resultArea">
+          执行结果将显示在这里...
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">📝 执行日志</div>
+      <div class="demo-area" id="logArea">
+        <div class="log-entry">
+          <span class="log-time">[00:00:00]</span>
+          <span class="log-user">系统就绪，等待查询...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">⚠️ 错误处理示例</div>
+      <div class="demo-area">
+        <div class="tool-card" style="margin-bottom:0.5rem;">
+          <div class="tool-name">错误: 城市不存在</div>
+          <div style="font-family:monospace;font-size:0.9rem;color:#ff6b6b;">
+            ToolResponse(success=False, error="城市 '火星' 不在支持列表中", tool_name="get_weather")
+          </div>
+        </div>
+        <div class="tool-card" style="margin-bottom:0.5rem;">
+          <div class="tool-name">错误: 参数解析失败</div>
+          <div style="font-family:monospace;font-size:0.9rem;color:#ff6b6b;">
+            ToolArgumentParseError: 无法解析参数 JSON: Expecting property name enclosed in double quotes
+          </div>
+        </div>
+        <div class="tool-card">
+          <div class="tool-name">错误: 工具不存在</div>
+          <div style="font-family:monospace;font-size:0.9rem;color:#ff6b6b;">
+            ToolResponse(success=False, error="工具 'send_email' 不存在。可用工具: ['get_weather', 'search_code', 'calculate', 'get_news']")
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 2rem; color: #666;">
+      <p>💡 提示：实际使用需要配置 OpenAI API 密钥</p>
+      <p>👉 下一节：Day 10 - Memory Agent 理论</p>
+    </div>
+  </div>
+
+  <script>
+    function addLog(message, type) {
+      const logArea = document.getElementById('logArea');
+      const time = new Date().toLocaleTimeString();
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-time">[${time}]</span><span class="log-${type}">${message}</span>`;
+      logArea.appendChild(entry);
+      logArea.scrollTop = logArea.scrollHeight;
+    }
+
+    function simulateQuery() {
+      const query = document.getElementById('queryInput').value;
+      const resultArea = document.getElementById('resultArea');
+      
+      addLog(`用户: ${query}`, 'user');
+      resultArea.textContent = '正在调用 LLM 分析意图...';
+      
+      setTimeout(() => {
+        addLog('LLM 决定调用工具: get_weather(city="北京")', 'tool');
+        resultArea.textContent = '正在执行工具...';
+        
+        setTimeout(() => {
+          const result = {
+            status: 'success',
+            data: {
+              city: '北京',
+              temp: 18,
+              unit: 'celsius',
+              condition: '晴',
+              humidity: 45
+            }
+          };
+          addLog(`工具返回: ${JSON.stringify(result, null, 2)}`, 'tool');
+          resultArea.textContent = `✅ 查询成功!\n\n北京天气:\n- 天气状况: 晴\n- 温度: 18°C\n- 湿度: 45%`;
+          addLog('LLM 生成回复完成', 'assistant');
+        }, 500);
+      }, 300);
+    }
+
+    // 模拟一些自动日志
+    setTimeout(() => {
+      addLog('Tool Registry 已初始化，加载 4 个工具', 'tool');
+    }, 500);
+  </script>
+</body>
+</html>

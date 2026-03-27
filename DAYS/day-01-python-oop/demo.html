@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 1 Demo: Python OOP | 21天AI Agent课程</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0a0a0f;
+      color: #e0e0e0;
+      font-family: 'Space Grotesk', sans-serif;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    .demo-wrapper {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .demo-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .demo-header h1 {
+      font-size: 1.5rem;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #00d4ff, #7c3aed);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .demo-header p {
+      color: #888;
+      font-size: 0.9rem;
+    }
+
+    /* Agent Visual */
+    .agent-visual {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2rem;
+      margin-bottom: 2rem;
+      padding: 2rem;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+    }
+
+    .agent-avatar {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, #00d4ff, #7c3aed);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.5rem;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    .agent-info {
+      text-align: left;
+    }
+
+    .agent-name {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 0.25rem;
+    }
+
+    .agent-personality {
+      font-size: 0.85rem;
+      color: #888;
+      margin-bottom: 0.5rem;
+    }
+
+    .agent-tools {
+      display: flex;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .tool-badge {
+      background: rgba(0, 212, 255, 0.15);
+      color: #00d4ff;
+      padding: 0.2rem 0.6rem;
+      border-radius: 100px;
+      font-size: 0.7rem;
+    }
+
+    /* Code Display */
+    .code-section {
+      background: #0d0d14;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      background: rgba(255,255,255,0.05);
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .code-header span {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: #888;
+    }
+
+    .code-body {
+      padding: 1rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 1.8;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .code-body .keyword { color: #c678dd; }
+    .code-body .string { color: #98c379; }
+    .code-body .function { color: #61afef; }
+    .code-body .comment { color: #5c6370; font-style: italic; }
+    .code-body .number { color: #d19a66; }
+    .code-body .class { color: #e5c07b; }
+
+    /* Memory Display */
+    .memory-section {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .memory-section h3 {
+      font-size: 0.9rem;
+      color: #888;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .memory-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .memory-item {
+      background: rgba(0, 212, 255, 0.05);
+      border-left: 3px solid #00d4ff;
+      padding: 0.75rem 1rem;
+      border-radius: 0 8px 8px 0;
+      font-size: 0.85rem;
+    }
+
+    .memory-item.user { border-left-color: #98c379; }
+    .memory-item.agent { border-left-color: #61afef; }
+    .memory-item.tool { border-left-color: #d19a66; }
+
+    .memory-role {
+      font-size: 0.7rem;
+      color: #888;
+      margin-bottom: 0.25rem;
+      text-transform: uppercase;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .input-group input {
+      flex: 1;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      color: #fff;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-group input:focus {
+      border-color: #00d4ff;
+    }
+
+    .btn {
+      padding: 0.75rem 1.5rem;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00d4ff, #7c3aed);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.15);
+    }
+
+    /* Action Buttons */
+    .action-buttons {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 0.5rem;
+    }
+
+    .action-btn {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      padding: 0.75rem;
+      color: #888;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+
+    .action-btn:hover {
+      border-color: #00d4ff;
+      color: #00d4ff;
+    }
+
+    .action-btn .emoji {
+      display: block;
+      font-size: 1.5rem;
+      margin-bottom: 0.25rem;
+    }
+
+    /* Output Log */
+    .output-log {
+      margin-top: 1.5rem;
+      background: #0d0d14;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 1rem;
+      max-height: 200px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+    }
+
+    .log-entry {
+      padding: 0.25rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .log-entry:last-child { border-bottom: none; }
+    .log-entry .prompt { color: #00d4ff; }
+    .log-entry .result { color: #98c379; }
+    .log-entry .error { color: #e06c75; }
+  </style>
+</head>
+<body>
+  <div class="demo-wrapper">
+    <div class="demo-header">
+      <h1>🤖 我的第一个Agent</h1>
+      <p>Python OOP 实战演示 — 点击下方按钮体验Agent的核心功能</p>
+    </div>
+
+    <!-- Agent Visual -->
+    <div class="agent-visual">
+      <div class="agent-avatar">🤖</div>
+      <div class="agent-info">
+        <div class="agent-name" id="agentName">小智</div>
+        <div class="agent-personality" id="agentPersonality">聪明、友好、有耐心</div>
+        <div class="agent-tools" id="agentTools">
+          <span class="tool-badge">💬 对话</span>
+          <span class="tool-badge">🧠 记忆</span>
+          <span class="tool-badge">🔧 工具</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="controls">
+      <div class="action-buttons">
+        <button class="action-btn" onclick="agentThink()">
+          <span class="emoji">🤔</span>
+          思考
+        </button>
+        <button class="action-btn" onclick="agentAct()">
+          <span class="emoji">⚡</span>
+          行动
+        </button>
+        <button class="action-btn" onclick="agentLearn()">
+          <span class="emoji">📝</span>
+          学习
+        </button>
+        <button class="action-btn" onclick="agentRecall()">
+          <span class="emoji">🔍</span>
+          回忆
+        </button>
+        <button class="action-btn" onclick="agentCalculate()">
+          <span class="emoji">🔢</span>
+          计算
+        </button>
+        <button class="action-btn" onclick="resetAgent()">
+          <span class="emoji">🔄</span>
+          重置
+        </button>
+      </div>
+
+      <div class="input-group">
+        <input type="text" id="userInput" placeholder="输入你想让Agent做的事情..." onkeypress="handleKeypress(event)">
+        <button class="btn btn-primary" onclick="runAgentCycle()">运行</button>
+      </div>
+    </div>
+
+    <!-- Memory Display -->
+    <div class="memory-section">
+      <h3>🧠 记忆状态</h3>
+      <div class="memory-list" id="memoryList">
+        <div class="memory-item">等待初始化...</div>
+      </div>
+    </div>
+
+    <!-- Code Display -->
+    <div class="code-section">
+      <div class="code-header">
+        <span>class Agent</span>
+        <span>Python OOP</span>
+      </div>
+      <div class="code-body">
+<span class="comment"># Agent的OOP骨架</span>
+<span class="keyword">class</span> <span class="class">Agent</span>:
+    <span class="keyword">def</span> <span class="function">__init__</span>(<span class="class">self</span>, name):
+        <span class="class">self</span>.name = name
+        <span class="class">self</span>.memory = []
+        <span class="class">self</span>.tools = []
+
+    <span class="keyword">def</span> <span class="function">think</span>(<span class="class">self</span>, msg):
+        <span class="class">self</span>.turn_count += <span class="number">1</span>
+        <span class="keyword">return</span> <span class="string">f"[Think]</span> {msg}<span class="string">"</span>
+
+    <span class="keyword">def</span> <span class="function">remember</span>(<span class="class">self</span>, content):
+        <span class="class">self</span>.memory.append(content)
+
+<span class="comment"># 创建Agent实例</span>
+my_agent = <span class="class">Agent</span>(<span class="string">"小智"</span>)
+      </div>
+    </div>
+
+    <!-- Output Log -->
+    <div class="output-log" id="outputLog">
+      <div class="log-entry">
+        <span class="prompt">❯</span> Agent 已就绪，等待你的指令...
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Simple Agent State
+    const agent = {
+      name: '小智',
+      personality: '聪明、友好、有耐心',
+      turnCount: 0,
+      memory: [],
+      facts: {},
+      tools: ['对话', '记忆', '计算']
+    };
+
+    const facts = [
+      'Python是世界上最流行的编程语言之一',
+      'AI Agent有三大核心能力：感知、推理、行动',
+      'OpenAI的GPT模型是基于Transformer架构',
+      '向量数据库用于存储Agent的长期记忆'
+    ];
+
+    function log(message, type = 'prompt') {
+      const logEl = document.getElementById('outputLog');
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="${type}">❯</span> ${message}`;
+      logEl.appendChild(entry);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function updateMemory(role, content) {
+      const list = document.getElementById('memoryList');
+      list.innerHTML = '';
+      agent.memory.forEach(m => {
+        const item = document.createElement('div');
+        item.className = `memory-item ${m.role}`;
+        item.innerHTML = `<div class="memory-role">${m.role.toUpperCase()}</div>${m.content}`;
+        list.appendChild(item);
+      });
+    }
+
+    function runAgentCycle() {
+      const input = document.getElementById('userInput').value.trim();
+      if (!input) return;
+
+      agent.turnCount++;
+      log(`Turn #${agent.turnCount}: ${input}`, 'prompt');
+
+      // Think
+      setTimeout(() => {
+        log('🤔 思考中...', 'prompt');
+      }, 300);
+
+      // Act
+      setTimeout(() => {
+        log('⚡ 执行中...', 'prompt');
+        agent.memory.push({ role: 'user', content: input });
+      }, 800);
+
+      // Observe & Learn
+      setTimeout(() => {
+        const response = `我理解了「${input}」。这是我的回答...`;
+        log(`✅ ${response}`, 'result');
+        agent.memory.push({ role: 'agent', content: response });
+        updateMemory();
+        document.getElementById('userInput').value = '';
+      }, 1300);
+    }
+
+    function handleKeypress(e) {
+      if (e.key === 'Enter') runAgentCycle();
+    }
+
+    function agentThink() {
+      agent.turnCount++;
+      log(`🤔 思考 #${agent.turnCount}: 处理新输入...`, 'prompt');
+      agent.memory.push({ role: 'agent', content: `[思考] Turn #${agent.turnCount}` });
+      updateMemory();
+    }
+
+    function agentAct() {
+      log('⚡ 执行动作: 回复用户...', 'prompt');
+      const response = `这是我的回复！已处理 ${agent.turnCount} 轮对话。`;
+      agent.memory.push({ role: 'agent', content: response });
+      log(response, 'result');
+      updateMemory();
+    }
+
+    function agentLearn() {
+      const fact = facts[Math.floor(Math.random() * facts.length)];
+      log(`📝 学习新知识: ${fact}`, 'result');
+      agent.memory.push({ role: 'tool', content: `学习: ${fact}` });
+      agent.facts[Object.keys(agent.facts).length] = fact;
+      updateMemory();
+    }
+
+    function agentRecall() {
+      if (agent.memory.length === 0) {
+        log('🔍 没有找到记忆', 'error');
+        return;
+      }
+      log(`🔍 搜索记忆: 找到 ${agent.memory.length} 条记录`, 'result');
+      agent.memory.forEach((m, i) => {
+        setTimeout(() => {
+          log(`   [${i+1}] ${m.content.substring(0, 50)}...`, 'result');
+        }, i * 200);
+      });
+    }
+
+    function agentCalculate() {
+      const a = Math.floor(Math.random() * 100);
+      const b = Math.floor(Math.random() * 100);
+      const ops = ['+', '-'];
+      const op = ops[Math.floor(Math.random() * ops.length)];
+      const expr = `${a} ${op} ${b}`;
+      let result;
+      if (op === '+') result = a + b;
+      else result = a - b;
+
+      log(`🔢 计算: ${expr} = ${result}`, 'result');
+      agent.memory.push({ role: 'tool', content: `计算: ${expr} = ${result}` });
+      updateMemory();
+    }
+
+    function resetAgent() {
+      agent.turnCount = 0;
+      agent.memory = [];
+      agent.facts = {};
+      document.getElementById('outputLog').innerHTML = '<div class="log-entry"><span class="prompt">❯</span> Agent 已重置！</div>';
+      document.getElementById('memoryList').innerHTML = '<div class="memory-item">记忆已清空</div>';
+      log('🔄 Agent状态已重置', 'result');
+    }
+  </script>
+</body>
+</html>

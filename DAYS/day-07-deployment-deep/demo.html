@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 7 - 日志、监控、域名 演示</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 650px;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        .header h1 { font-size: 1.4rem; margin-bottom: 5px; }
+        .header p { font-size: 0.9rem; opacity: 0.9; }
+        
+        .content { padding: 20px; }
+        
+        .section { margin-bottom: 25px; }
+        
+        .section h2 {
+            font-size: 1rem;
+            color: #11998e;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .log-viewer {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 10px;
+            padding: 15px;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.75rem;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .log-line { margin-bottom: 6px; display: flex; gap: 8px; }
+        .log-time { color: #6a9955; }
+        .log-level { color: #569cd6; min-width: 60px; }
+        .log-level.ERROR { color: #f14c4c; }
+        .log-level.INFO { color: #4ec9b0; }
+        .log-level.WARNING { color: #dcdcaa; }
+        .log-msg { color: #d4d4d4; }
+        
+        .monitor-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .monitor-item {
+            background: #f5f9ff;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .monitor-item .value {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #11998e;
+        }
+        
+        .monitor-item .label {
+            font-size: 0.7rem;
+            color: #999;
+            margin-top: 5px;
+        }
+        
+        .monitor-item.error .value { color: #f14c4c; }
+        .monitor-item.status .value { color: #38ef7d; }
+        
+        .guide-list {
+            list-style: none;
+        }
+        
+        .guide-list li {
+            padding: 10px 15px;
+            background: #f5f9ff;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .guide-list li .icon {
+            font-size: 1.2rem;
+        }
+        
+        .domain-card {
+            background: #1e1e1e;
+            border-radius: 10px;
+            padding: 15px;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+        
+        .domain-card .label {
+            color: #6a9955;
+            font-size: 0.75rem;
+            margin-bottom: 5px;
+        }
+        
+        .domain-card .value {
+            color: #ce9178;
+            margin-bottom: 10px;
+        }
+        
+        .domain-card .arrow {
+            color: #569cd6;
+            margin: 10px 0;
+        }
+        
+        .chat-mini {
+            background: #f5f9ff;
+            border-radius: 10px;
+            padding: 15px;
+        }
+        
+        .chat-mini input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        
+        .chat-mini input:focus { border-color: #11998e; }
+        
+        .info-panel {
+            padding: 15px 20px;
+            background: #f0fff4;
+            border-top: 1px solid #e0e0e0;
+            font-size: 0.85rem;
+            color: #666;
+        }
+        
+        .info-panel strong { color: #11998e; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 Day 7 - 生产级部署</h1>
+            <p>日志 📝 | 监控 📈 | 域名 🌐 | HTTPS 🔒</p>
+        </div>
+        
+        <div class="content">
+            <div class="section">
+                <h2>📈 监控面板</h2>
+                <div class="monitor-grid">
+                    <div class="monitor-item">
+                        <div class="value" id="uptime">2h 34m</div>
+                        <div class="label">运行时间</div>
+                    </div>
+                    <div class="monitor-item">
+                        <div class="value" id="requests">156</div>
+                        <div class="label">请求数</div>
+                    </div>
+                    <div class="monitor-item error">
+                        <div class="value" id="errors">0</div>
+                        <div class="label">错误数</div>
+                    </div>
+                    <div class="monitor-item status">
+                        <div class="value">✅</div>
+                        <div class="label">状态</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>📝 实时日志</h2>
+                <div class="log-viewer" id="logViewer">
+                    <div class="log-line">
+                        <span class="log-time">10:30:15</span>
+                        <span class="log-level INFO">INFO</span>
+                        <span class="log-msg">Application started on port 5000</span>
+                    </div>
+                    <div class="log-line">
+                        <span class="log-time">10:31:22</span>
+                        <span class="log-level INFO">INFO</span>
+                        <span class="log-msg">GET / from 203.0.113.45</span>
+                    </div>
+                    <div class="log-line">
+                        <span class="log-time">10:31:45</span>
+                        <span class="log-level INFO">INFO</span>
+                        <span class="log-msg">POST /chat from 203.0.113.45</span>
+                    </div>
+                    <div class="log-line">
+                        <span class="log-time">10:31:46</span>
+                        <span class="log-level INFO">INFO</span>
+                        <span class="log-msg">Chat request processed in 142ms</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>🌐 域名绑定</h2>
+                <div class="domain-card">
+                    <div class="label">你的域名</div>
+                    <div class="value">chat.yoursite.com</div>
+                    <div class="arrow">↓ CNAME</div>
+                    <div class="label">Railway 域名</div>
+                    <div class="value">your-project.railway.app</div>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>🔒 HTTPS 自动配置</h2>
+                <div class="guide-list">
+                    <li>
+                        <span class="icon">1️⃣</span>
+                        <span>Railway 自动申请 Let's Encrypt 证书</span>
+                    </li>
+                    <li>
+                        <span class="icon">2️⃣</span>
+                        <span>DNS 生效后约 10-30 分钟完成</span>
+                    </li>
+                    <li>
+                        <span class="icon">3️⃣</span>
+                        <span>浏览器地址栏显示 🔒 锁标志</span>
+                    </li>
+                </div>
+            </div>
+            
+            <div class="section">
+                <h2>💬 快速测试</h2>
+                <div class="chat-mini">
+                    <input type="text" placeholder="输入消息测试..." onkeypress="if(event.key==='Enter')simulateChat(this.value)">
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            💡 <strong>提示：</strong>生产级部署必须关注日志和监控，问题发生时日志是唯一的线索！
+        </div>
+    </div>
+    
+    <script>
+        let requestCount = 156;
+        let errorCount = 0;
+        
+        function addLog(message, level = 'INFO') {
+            const viewer = document.getElementById('logViewer');
+            const now = new Date();
+            const time = now.toLocaleTimeString('zh-CN', { hour12: false });
+            
+            const line = document.createElement('div');
+            line.className = 'log-line';
+            line.innerHTML = `
+                <span class="log-time">${time}</span>
+                <span class="log-level ${level}">${level}</span>
+                <span class="log-msg">${message}</span>
+            `;
+            
+            viewer.appendChild(line);
+            viewer.scrollTop = viewer.scrollHeight;
+        }
+        
+        function updateStats() {
+            requestCount++;
+            document.getElementById('requests').textContent = requestCount;
+            document.getElementById('errors').textContent = errorCount;
+        }
+        
+        function simulateChat(message) {
+            if (!message.trim()) return;
+            
+            requestCount++;
+            addLog(`POST /chat - message: "${message.substring(0, 30)}..."`);
+            
+            setTimeout(() => {
+                addLog('Chat processed in ' + (50 + Math.random() * 100).toFixed(0) + 'ms');
+                updateStats();
+            }, 200);
+        }
+        
+        // 模拟实时日志
+        setInterval(() => {
+            if (Math.random() > 0.7) {
+                addLog('GET /api/stats from 203.0.113.' + Math.floor(Math.random() * 255));
+            }
+        }, 5000);
+        
+        // 模拟运行时间增长
+        setInterval(() => {
+            const el = document.getElementById('uptime');
+            const parts = el.textContent.split(' ');
+            let hours = parseInt(parts[0]);
+            let minutes = parseInt(parts[1].replace('m', ''));
+            minutes++;
+            if (minutes >= 60) {
+                hours++;
+                minutes = 0;
+            }
+            el.textContent = hours + 'h ' + minutes + 'm';
+        }, 60000);
+    </script>
+</body>
+</html>

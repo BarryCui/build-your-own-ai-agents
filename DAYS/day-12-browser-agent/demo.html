@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 12: Browser Agent - 网页抓取演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        
+        .panel {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .panel-title {
+            color: #00d9ff;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .input-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 14px 18px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            font-size: 1em;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #00d9ff;
+        }
+        
+        button {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #00d9ff 0%, #0099cc 100%);
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,217,255,0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        /* 流程可视化 */
+        .pipeline {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .pipeline-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            min-width: 120px;
+        }
+        
+        .pipeline-step .icon {
+            font-size: 2em;
+            margin-bottom: 8px;
+        }
+        
+        .pipeline-step .label {
+            font-size: 0.85em;
+            color: #888;
+        }
+        
+        .pipeline-arrow {
+            color: #00d9ff;
+            font-size: 1.5em;
+        }
+        
+        /* 提取结果区域 */
+        .result-section {
+            margin-top: 20px;
+        }
+        
+        .result-item {
+            padding: 12px 16px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            margin: 8px 0;
+            border-left: 3px solid #00d9ff;
+        }
+        
+        .result-item.extracted {
+            border-left-color: #feca57;
+        }
+        
+        .result-label {
+            font-size: 0.75em;
+            color: #888;
+            margin-bottom: 4px;
+        }
+        
+        .result-value {
+            color: #fff;
+            word-break: break-all;
+        }
+        
+        .result-value.link {
+            color: #48dbfb;
+            cursor: pointer;
+        }
+        
+        .result-value.link:hover {
+            text-decoration: underline;
+        }
+        
+        /* 状态显示 */
+        .status {
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            display: none;
+        }
+        
+        .status.loading {
+            display: block;
+            background: rgba(0,217,255,0.1);
+            border: 1px solid rgba(0,217,255,0.3);
+            color: #00d9ff;
+        }
+        
+        .status.error {
+            display: block;
+            background: rgba(255,107,107,0.1);
+            border: 1px solid rgba(255,107,107,0.3);
+            color: #ff6b6b;
+        }
+        
+        .status.success {
+            display: block;
+            background: rgba(72,219,251,0.1);
+            border: 1px solid rgba(72,219,251,0.3);
+            color: #48dbfb;
+        }
+        
+        /* HTML预览 */
+        .html-preview {
+            margin-top: 15px;
+            padding: 15px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 8px;
+            font-family: monospace;
+            font-size: 0.8em;
+            white-space: pre-wrap;
+            max-height: 200px;
+            overflow-y: auto;
+            color: #aaa;
+            display: none;
+        }
+        
+        .html-preview.active {
+            display: block;
+        }
+        
+        /* 统计 */
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .stat {
+            flex: 1;
+            padding: 12px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #00d9ff;
+        }
+        
+        .stat-label {
+            font-size: 0.75em;
+            color: #888;
+            margin-top: 4px;
+        }
+        
+        /* CSS选择器示例 */
+        .selector-examples {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+        
+        .selector-chip {
+            padding: 6px 12px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-family: monospace;
+            color: #48dbfb;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .selector-chip:hover {
+            background: rgba(255,255,255,0.2);
+        }
+        
+        /* 代码显示 */
+        .code-block {
+            background: rgba(0,0,0,0.4);
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+            white-space: pre-wrap;
+            color: #ccc;
+            margin: 10px 0;
+        }
+        
+        .code-block .keyword {
+            color: #ff6b6b;
+        }
+        
+        .code-block .string {
+            color: #48dbfb;
+        }
+        
+        .code-block .comment {
+            color: #666;
+        }
+        
+        .code-block .function {
+            color: #feca57;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌐 Browser Agent — 网页抓取演示</h1>
+        <p class="subtitle">HTTP请求 → HTML解析 → 信息提取</p>
+        
+        <!-- 抓取流程说明 -->
+        <div class="panel">
+            <div class="panel-title">🔄 抓取流程</div>
+            <div class="pipeline">
+                <div class="pipeline-step">
+                    <span class="icon">📡</span>
+                    <span class="label">输入URL</span>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">
+                    <span class="icon">🌐</span>
+                    <span class="label">HTTP请求</span>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">
+                    <span class="icon">📄</span>
+                    <span class="label">获取HTML</span>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">
+                    <span class="icon">🔍</span>
+                    <span class="label">CSS解析</span>
+                </div>
+                <span class="pipeline-arrow">→</span>
+                <div class="pipeline-step">
+                    <span class="icon">✅</span>
+                    <span class="label">提取结果</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- URL输入 -->
+        <div class="panel">
+            <div class="panel-title">🔗 输入网页URL</div>
+            <div class="input-row">
+                <input type="text" id="urlInput" placeholder="例如: https://news.ycombinator.com 或输入 demo" value="demo">
+                <button onclick="fetchPage()">抓取</button>
+            </div>
+            
+            <div class="status" id="statusBox"></div>
+            
+            <div class="selector-examples">
+                <span style="color:#888;font-size:0.85em;margin-right:10px">快速选择器:</span>
+                <span class="selector-chip" onclick="useSelector('h1, h2')">标题 h1/h2</span>
+                <span class="selector-chip" onclick="useSelector('p')">段落 p</span>
+                <span class="selector-chip" onclick="useSelector('a[href]')">链接 a</span>
+                <span class="selector-chip" onclick="useSelector('.title')">类名 .title</span>
+                <span class="selector-chip" onclick="useSelector('#content')">ID #content</span>
+            </div>
+            
+            <div class="input-row" style="margin-top:10px">
+                <input type="text" id="selectorInput" placeholder="输入CSS选择器，如: h1, .article-title" value="h1, h2, p, a[href]">
+                <button onclick="extractWithSelector()">提取</button>
+            </div>
+        </div>
+        
+        <!-- 提取结果 -->
+        <div class="panel">
+            <div class="panel-title">📊 提取结果</div>
+            
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-value" id="statRequests">0</div>
+                    <div class="stat-label">请求次数</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="statElements">0</div>
+                    <div class="stat-label">提取元素</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value" id="statTime">0ms</div>
+                    <div class="stat-label">耗时</div>
+                </div>
+            </div>
+            
+            <div class="result-section" id="results"></div>
+            
+            <div class="html-preview" id="htmlPreview"></div>
+        </div>
+        
+        <!-- CSS选择器教程 -->
+        <div class="panel">
+            <div class="panel-title">📚 CSS选择器参考</div>
+            <div class="code-block">
+<span class="comment">/* 基础选择器 */</span>
+h1              <span class="comment">/* 标签选择器：所有&lt;h1&gt; */</span>
+.title          <span class="comment">/* 类选择器：class="title" */</span>
+#header         <span class="comment">/* ID选择器：id="header" */</span>
+a[href]         <span class="comment">/* 属性选择器：有href属性的&lt;a&gt; */</span>
+
+<span class="comment">/* 组合选择器 */</span>
+article h2      <span class="comment">/* 后代：article下的所有h2 */</span>
+article > h2    <span class="comment">/* 子元素：article的直接h2子元素 */</span>
+h1, h2, h3      <span class="comment">/* 群组：所有h1/h2/h3 */</span>
+
+<span class="comment">/* 伪类 */</span>
+a:first-child   <span class="comment">/* 第一个子元素 */</span>
+li:nth-child(2) <span class="comment">/* 第2个子元素 */</span>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 统计
+        let stats = {
+            requests: 0,
+            elements: 0
+        };
+        
+        // Demo HTML（模拟一个新闻页面）
+        const demoHTML = `
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hacker News - Tech News</title>
+</head>
+<body>
+    <header>
+        <h1 class="logo">Hacker News</h1>
+        <nav>
+            <a href="/new">new</a> | 
+            <a href="/comments">comments</a> | 
+            <a href="/ask">ask</a> | 
+            <a href="/show">show</a>
+        </nav>
+    </header>
+    
+    <main>
+        <article>
+            <span class="rank">1.</span>
+            <a class="title" href="/item/1">OpenAI announces GPT-5 with groundbreaking reasoning capabilities</a>
+            <br>
+            <span class="domain">(openai.com)</span>
+        </article>
+        
+        <article>
+            <span class="rank">2.</span>
+            <a class="title" href="/item/2">The future of programming: AI-assisted development in 2024</a>
+            <br>
+            <span class="domain">(example.dev)</span>
+        </article>
+        
+        <article>
+            <span class="rank">3.</span>
+            <a class="title" href="/item/3">Why Rust is becoming the go-to language for systems programming</a>
+            <br>
+            <span class="domain">(rust-lang.org)</span>
+        </article>
+        
+        <article>
+            <span class="rank">4.</span>
+            <a class="title" href="/item/4">Understanding vector databases: A comprehensive guide</a>
+            <br>
+            <span class="domain">(pinedb.com)</span>
+        </article>
+        
+        <article>
+            <span class="rank">5.</span>
+            <a class="title" href="/item/5">Show HN: I built a browser agent that can navigate websites autonomously</a>
+            <br>
+            <span class="domain">(github.com)</span>
+        </article>
+        
+        <div class="footer">
+            <p>Links: <a href="/newsguidelines">Guidelines</a> | <a href="/newsfaq">FAQ</a> | <a href="/ml">Support</a></p>
+        </div>
+    </main>
+</body>
+</html>`;
+        
+        // 模拟的HTML解析器（简化版）
+        function parseHTML(html) {
+            const result = {
+                h1: [],
+                h2: [],
+                h3: [],
+                p: [],
+                a: [],
+                links: []
+            };
+            
+            // 提取h1
+            const h1Match = html.match(/<h1[^>]*>([^<]*)<\/h1>/gi);
+            if (h1Match) {
+                result.h1 = h1Match.map(h => h.replace(/<[^>]+>/g, ''));
+            }
+            
+            // 提取h2
+            const h2Match = html.match(/<h2[^>]*>([^<]*)<\/h2>/gi);
+            if (h2Match) {
+                result.h2 = h2Match.map(h => h.replace(/<[^>]+>/g, ''));
+            }
+            
+            // 提取h3
+            const h3Match = html.match(/<h3[^>]*>([^<]*)<\/h3>/gi);
+            if (h3Match) {
+                result.h3 = h3Match.map(h => h.replace(/<[^>]+>/g, ''));
+            }
+            
+            // 提取段落
+            const pMatch = html.match(/<p[^>]*>([^<]*)<\/p>/gi);
+            if (pMatch) {
+                result.p = pMatch.map(p => p.replace(/<[^>]+>/g, '')).filter(t => t.trim());
+            }
+            
+            // 提取链接
+            const aRegex = /<a[^>]*href=["']([^"']*)["'][^>]*>([^<]*)<\/a>/gi;
+            let aMatch;
+            while ((aMatch = aRegex.exec(html)) !== null) {
+                result.a.push({ href: aMatch[1], text: aMatch[2] });
+                if (aMatch[1].startsWith('http')) {
+                    result.links.push({ href: aMatch[1], text: aMatch[2] });
+                }
+            }
+            
+            return result;
+        }
+        
+        // 根据CSS选择器提取
+        function extractBySelector(html, selector) {
+            const parsed = parseHTML(html);
+            const selectors = selector.split(',').map(s => s.trim());
+            const results = [];
+            
+            selectors.forEach(sel => {
+                switch(sel) {
+                    case 'h1':
+                        results.push(...parsed.h1.map(t => ({ type: 'h1', text: t })));
+                        break;
+                    case 'h2':
+                        results.push(...parsed.h2.map(t => ({ type: 'h2', text: t })));
+                        break;
+                    case 'h3':
+                        results.push(...parsed.h3.map(t => ({ type: 'h3', text: t })));
+                        break;
+                    case 'p':
+                        results.push(...parsed.p.map(t => ({ type: 'p', text: t })));
+                        break;
+                    case 'a':
+                        results.push(...parsed.a.map(t => ({ type: 'link', text: t.text, href: t.href })));
+                        break;
+                    case 'a[href]':
+                        results.push(...parsed.a.map(t => ({ type: 'link', text: t.text || t.href, href: t.href })));
+                        break;
+                    case '.title':
+                        results.push(...parsed.a.filter(t => t.text).map(t => ({ type: 'link', text: t.text, href: t.href })));
+                        break;
+                    default:
+                        if (sel.startsWith('.')) {
+                            // 类名选择器（简化处理）
+                            const className = sel.slice(1);
+                            const regex = new RegExp(`class=["'][^"']*${className}[^"']*["'][^>]*>([^<]*)`, 'gi');
+                            const matches = html.match(regex);
+                            if (matches) {
+                                results.push(...matches.map(m => ({ type: 'element', text: m.replace(/<[^>]+>/g, '') })));
+                            }
+                        }
+                }
+            });
+            
+            return results;
+        }
+        
+        // 显示状态
+        function showStatus(message, type) {
+            const box = document.getElementById('statusBox');
+            box.className = 'status ' + type;
+            box.textContent = message;
+        }
+        
+        // 抓取页面
+        async function fetchPage() {
+            const url = document.getElementById('urlInput').value.trim();
+            const resultsDiv = document.getElementById('results');
+            const htmlPreview = document.getElementById('htmlPreview');
+            
+            if (!url) {
+                showStatus('请输入URL', 'error');
+                return;
+            }
+            
+            showStatus('正在抓取...', 'loading');
+            stats.requests++;
+            
+            const startTime = performance.now();
+            
+            // 模拟异步请求
+            await new Promise(resolve => setTimeout(resolve, 800));
+            
+            let html;
+            
+            if (url === 'demo' || url === '') {
+                html = demoHTML;
+                showStatus('使用Demo数据演示', 'success');
+            } else {
+                // 实际请求（这里简化处理，实际项目中应该用fetch）
+                try {
+                    // 注意：实际项目中需要处理CORS，可能需要代理
+                    const response = await fetch(url);
+                    html = await response.text();
+                    showStatus(`成功获取页面 (${response.status})`, 'success');
+                } catch (e) {
+                    html = demoHTML;
+                    showStatus(`请求失败，使用Demo数据: ${e.message}`, 'error');
+                }
+            }
+            
+            const endTime = performance.now();
+            
+            // 显示HTML预览
+            htmlPreview.textContent = html.slice(0, 500) + (html.length > 500 ? '...' : '');
+            htmlPreview.classList.add('active');
+            
+            // 自动用默认选择器提取
+            extractWithSelector();
+            
+            // 更新统计
+            document.getElementById('statRequests').textContent = stats.requests;
+            document.getElementById('statTime').textContent = Math.round(endTime - startTime) + 'ms';
+        }
+        
+        // 使用选择器提取
+        function extractWithSelector() {
+            const selector = document.getElementById('selectorInput').value.trim();
+            const url = document.getElementById('urlInput').value.trim();
+            const resultsDiv = document.getElementById('results');
+            
+            let html;
+            if (url === 'demo' || url === '') {
+                html = demoHTML;
+            } else {
+                // 简化处理，实际应该先fetch
+                resultsDiv.innerHTML = '<div class="result-item"><div class="result-value">请先点击"抓取"按钮获取页面</div></div>';
+                return;
+            }
+            
+            const results = extractBySelector(html, selector || 'h1, h2, p, a[href]');
+            
+            // 更新统计
+            stats.elements = results.length;
+            document.getElementById('statElements').textContent = stats.elements;
+            
+            // 显示结果
+            if (results.length === 0) {
+                resultsDiv.innerHTML = '<div class="result-item"><div class="result-value">没有找到匹配的元素</div></div>';
+                return;
+            }
+            
+            let htmlResults = '';
+            results.forEach((r, i) => {
+                htmlResults += `
+                    <div class="result-item extracted">
+                        <div class="result-label">${r.type.toUpperCase()} #${i + 1}</div>
+                        <div class="result-value ${r.href ? 'link' : ''}" ${r.href ? `onclick="window.open('${r.href}')"` : ''}>
+                            ${r.text || r.href || '(空)'}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            resultsDiv.innerHTML = htmlResults;
+        }
+        
+        // 快速选择器
+        function useSelector(selector) {
+            document.getElementById('selectorInput').value = selector;
+            extractWithSelector();
+        }
+        
+        // 键盘事件
+        document.getElementById('urlInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') fetchPage();
+        });
+        
+        document.getElementById('selectorInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') extractWithSelector();
+        });
+    </script>
+</body>
+</html>

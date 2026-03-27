@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 13: Browser Automation - 自动化操作演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        
+        .panel {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .panel-title {
+            color: #00d9ff;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* 自动化流程可视化 */
+        .automation-flow {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 20px;
+        }
+        
+        .flow-step {
+            display: flex;
+            align-items: center;
+            padding: 16px 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 12px;
+            border-left: 4px solid #555;
+            transition: all 0.3s ease;
+            opacity: 0.5;
+        }
+        
+        .flow-step.active {
+            border-left-color: #00d9ff;
+            background: rgba(0,217,255,0.1);
+            opacity: 1;
+        }
+        
+        .flow-step.completed {
+            border-left-color: #48dbfb;
+            background: rgba(72,219,251,0.1);
+            opacity: 1;
+        }
+        
+        .flow-step.failed {
+            border-left-color: #ff6b6b;
+            background: rgba(255,107,107,0.1);
+            opacity: 1;
+        }
+        
+        .step-icon {
+            font-size: 1.5em;
+            margin-right: 15px;
+            min-width: 40px;
+            text-align: center;
+        }
+        
+        .step-content {
+            flex: 1;
+        }
+        
+        .step-action {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        
+        .step-detail {
+            font-size: 0.85em;
+            color: #888;
+            font-family: monospace;
+        }
+        
+        .step-status {
+            font-size: 1.2em;
+        }
+        
+        /* 模拟浏览器窗口 */
+        .browser-mockup {
+            border: 2px solid #333;
+            border-radius: 12px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+        
+        .browser-header {
+            background: #222;
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .browser-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+        
+        .browser-dot.red { background: #ff5f57; }
+        .browser-dot.yellow { background: #ffbd2e; }
+        .browser-dot.green { background: #28ca41; }
+        
+        .browser-url-bar {
+            flex: 1;
+            background: #333;
+            border-radius: 6px;
+            padding: 6px 12px;
+            color: #aaa;
+            font-size: 0.85em;
+            font-family: monospace;
+            margin-left: 10px;
+        }
+        
+        .browser-content {
+            background: #fff;
+            color: #333;
+            min-height: 200px;
+            padding: 20px;
+        }
+        
+        /* 模拟表单 */
+        .mock-form {
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .mock-form h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+        
+        .mock-field {
+            margin-bottom: 15px;
+        }
+        
+        .mock-label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 0.9em;
+        }
+        
+        .mock-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+        
+        .mock-input.highlight {
+            border-color: #00d9ff;
+            background: rgba(0,217,255,0.05);
+        }
+        
+        .mock-select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 1em;
+        }
+        
+        .mock-button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #00d9ff 0%, #0099cc 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: transform 0.2s;
+        }
+        
+        .mock-button:hover {
+            transform: translateY(-2px);
+        }
+        
+        .mock-button.highlight {
+            background: linear-gradient(135deg, #ff6b6b 0%, #cc4444 100%);
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+        
+        /* 动画指示器 */
+        .cursor-blink {
+            display: inline-block;
+            width: 2px;
+            height: 1.2em;
+            background: #00d9ff;
+            animation: blink 1s infinite;
+            vertical-align: middle;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+        
+        /* 按钮 */
+        button.primary {
+            padding: 12px 28px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #00d9ff 0%, #0099cc 100%);
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0,217,255,0.4);
+        }
+        
+        button.secondary {
+            padding: 12px 28px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        button.secondary:hover {
+            background: rgba(255,255,255,0.1);
+        }
+        
+        /* 控制按钮 */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        /* 日志 */
+        .log-area {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+        }
+        
+        .log-entry {
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        
+        .log-time {
+            color: #888;
+            margin-right: 10px;
+        }
+        
+        .log-action {
+            color: #00d9ff;
+        }
+        
+        .log-success {
+            color: #48dbfb;
+        }
+        
+        .log-error {
+            color: #ff6b6b;
+        }
+        
+        /* 结果显示 */
+        .result-box {
+            background: rgba(72,219,251,0.1);
+            border: 1px solid rgba(72,219,251,0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        .result-box.active {
+            display: block;
+        }
+        
+        .result-title {
+            font-weight: 600;
+            color: #48dbfb;
+            margin-bottom: 10px;
+        }
+        
+        .result-item {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .result-label {
+            color: #888;
+            font-size: 0.85em;
+        }
+        
+        .result-value {
+            color: #fff;
+            margin-top: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖱️ Browser Automation — 自动化操作演示</h1>
+        <p class="subtitle">Playwright风格的可视化操作流程</p>
+        
+        <!-- 控制按钮 -->
+        <div class="panel">
+            <div class="panel-title">🎮 操作控制</div>
+            <div class="controls">
+                <button class="primary" onclick="runDemo()">▶️ 运行自动填表演示</button>
+                <button class="secondary" onclick="resetDemo()">🔄 重置</button>
+                <button class="secondary" onclick="stepThrough()">⏭️ 逐步执行</button>
+            </div>
+        </div>
+        
+        <!-- 自动化流程 -->
+        <div class="panel">
+            <div class="panel-title">⚙️ 自动化流程</div>
+            <div class="automation-flow" id="flowContainer">
+                <div class="flow-step" id="step-0">
+                    <span class="step-icon">🌐</span>
+                    <div class="step-content">
+                        <div class="step-action">1. 访问网页</div>
+                        <div class="step-detail">page.goto("https://example.com/form")</div>
+                    </div>
+                    <span class="step-status"></span>
+                </div>
+                <div class="flow-step" id="step-1">
+                    <span class="step-icon">⌨️</span>
+                    <div class="step-content">
+                        <div class="step-action">2. 填写用户名</div>
+                        <div class="step-detail">page.fill('input[name="username"]', "张三")</div>
+                    </div>
+                    <span class="step-status"></span>
+                </div>
+                <div class="flow-step" id="step-2">
+                    <span class="step-icon">📧</span>
+                    <div class="step-content">
+                        <div class="step-action">3. 填写邮箱</div>
+                        <div class="step-detail">page.fill('input[name="email"]', "zhangsan@example.com")</div>
+                    </div>
+                    <span class="step-status"></span>
+                </div>
+                <div class="flow-step" id="step-3">
+                    <span class="step-icon">📋</span>
+                    <div class="step-content">
+                        <div class="step-action">4. 选择国家</div>
+                        <div class="step-detail">page.select_option('select[name="country"]', "CN")</div>
+                    </div>
+                    <span class="step-status"></span>
+                </div>
+                <div class="flow-step" id="step-4">
+                    <span class="step-icon">☑️</span>
+                    <div class="step-content">
+                        <div class="step-action">5. 同意条款</div>
+                        <div class="step-detail">page.check('input[name="agree"]')</div>
+                    </div>
+                    <span class="step-status"></span>
+                </div>
+                <div class="flow-step" id="step-5">
+                    <span class="step-icon">🖱️</span>
+                    <div class="step-content">
+                        <div class="step-action">6. 点击提交</div>
+                        <div class="step-detail">page.click('button[type="submit"]')</div>
+                    </div>
+                    <span class="step-status"></span>
+                </div>
+                <div class="flow-step" id="step-6">
+                    <span class="step-icon">✅</span>
+                    <div class="step-content">
+                        <div class="step-action">7. 等待成功</div>
+                        <div class="step-detail">page.wait_for_selector(".success")</div>
+                    </div>
+                    <span class="step-status"></span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 模拟浏览器窗口 -->
+        <div class="panel">
+            <div class="panel-title">🖥️ 模拟浏览器视图</div>
+            <div class="browser-mockup">
+                <div class="browser-header">
+                    <span class="browser-dot red"></span>
+                    <span class="browser-dot yellow"></span>
+                    <span class="browser-dot green"></span>
+                    <div class="browser-url-bar" id="urlBar">about:blank</div>
+                </div>
+                <div class="browser-content" id="browserContent">
+                    <div class="mock-form" id="mockForm">
+                        <h2>📝 用户注册表单</h2>
+                        
+                        <div class="mock-field">
+                            <label class="mock-label">用户名 *</label>
+                            <input type="text" class="mock-input" id="inputUsername" placeholder="请输入用户名" disabled>
+                        </div>
+                        
+                        <div class="mock-field">
+                            <label class="mock-label">邮箱地址 *</label>
+                            <input type="email" class="mock-input" id="inputEmail" placeholder="your@email.com" disabled>
+                        </div>
+                        
+                        <div class="mock-field">
+                            <label class="mock-label">国家/地区</label>
+                            <select class="mock-select" id="inputCountry" disabled>
+                                <option value="">请选择</option>
+                                <option value="CN">🇨🇳 中国</option>
+                                <option value="US">🇺🇸 美国</option>
+                                <option value="JP">🇯🇵 日本</option>
+                                <option value="UK">🇬🇧 英国</option>
+                            </select>
+                        </div>
+                        
+                        <div class="mock-field">
+                            <label class="mock-label">
+                                <input type="checkbox" id="inputAgree" disabled> 同意用户协议
+                            </label>
+                        </div>
+                        
+                        <button class="mock-button" id="submitBtn" disabled>提交注册</button>
+                    </div>
+                    
+                    <!-- 成功画面 -->
+                    <div id="successView" style="display:none; text-align:center; padding:40px;">
+                        <div style="font-size:4em; margin-bottom:20px;">🎉</div>
+                        <h2 style="color:#28ca41;">注册成功！</h2>
+                        <p style="color:#888; margin-top:10px;">感谢您的注册，您的账号已创建完成。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 日志输出 -->
+        <div class="panel">
+            <div class="panel-title">📋 执行日志</div>
+            <div class="log-area" id="logArea">
+                <div class="log-entry">
+                    <span class="log-time">[--:--:--]</span>
+                    <span class="log-action">等待开始...</span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 结果展示 -->
+        <div class="result-box" id="resultBox">
+            <div class="result-title">📊 执行结果</div>
+            <div class="result-item">
+                <div class="result-label">用户名</div>
+                <div class="result-value" id="resultUsername">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">邮箱</div>
+                <div class="result-value" id="resultEmail">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">国家</div>
+                <div class="result-value" id="resultCountry">-</div>
+            </div>
+            <div class="result-item">
+                <div class="result-label">是否同意协议</div>
+                <div class="result-value" id="resultAgree">-</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 模拟表单数据
+        const formData = {
+            username: '张三',
+            email: 'zhangsan@example.com',
+            country: 'CN',
+            agree: true
+        };
+        
+        let currentStep = -1;
+        let isRunning = false;
+        let logEntries = [];
+        
+        // 步骤定义
+        const steps = [
+            {
+                action: 'goto',
+                icon: '🌐',
+                description: '访问网页',
+                code: 'page.goto("https://example.com/form")',
+                execute: () => {
+                    document.getElementById('urlBar').textContent = 'https://example.com/form';
+                    document.getElementById('urlBar').style.color = '#48dbfb';
+                    enableForm(false);
+                }
+            },
+            {
+                action: 'fill_username',
+                icon: '⌨️',
+                description: '填写用户名',
+                code: `page.fill('input[name="username"]', "${formData.username}")`,
+                execute: () => {
+                    const input = document.getElementById('inputUsername');
+                    input.disabled = false;
+                    input.classList.add('highlight');
+                    typeText(input, formData.username);
+                }
+            },
+            {
+                action: 'fill_email',
+                icon: '📧',
+                description: '填写邮箱',
+                code: `page.fill('input[name="email"]', "${formData.email}")`,
+                execute: () => {
+                    const input = document.getElementById('inputEmail');
+                    input.disabled = false;
+                    input.classList.add('highlight');
+                    typeText(input, formData.email);
+                }
+            },
+            {
+                action: 'select_country',
+                icon: '📋',
+                description: '选择国家',
+                code: `page.select_option('select[name="country"]', "${formData.country}")`,
+                execute: () => {
+                    const select = document.getElementById('inputCountry');
+                    select.disabled = false;
+                    select.classList.add('highlight');
+                    select.value = formData.country;
+                }
+            },
+            {
+                action: 'check_agree',
+                icon: '☑️',
+                description: '同意条款',
+                code: `page.check('input[name="agree"]')`,
+                execute: () => {
+                    const checkbox = document.getElementById('inputAgree');
+                    checkbox.disabled = false;
+                    checkbox.classList.add('highlight');
+                    checkbox.checked = true;
+                }
+            },
+            {
+                action: 'click_submit',
+                icon: '🖱️',
+                description: '点击提交',
+                code: `page.click('button[type="submit"]')`,
+                execute: () => {
+                    const btn = document.getElementById('submitBtn');
+                    btn.disabled = false;
+                    btn.classList.add('highlight');
+                    setTimeout(() => btn.click(), 500);
+                }
+            },
+            {
+                action: 'wait_success',
+                icon: '✅',
+                description: '等待成功',
+                code: `page.wait_for_selector(".success")`,
+                execute: () => {
+                    document.getElementById('mockForm').style.display = 'none';
+                    document.getElementById('successView').style.display = 'block';
+                    document.getElementById('urlBar').textContent = 'https://example.com/form?success=true';
+                    document.getElementById('urlBar').style.color = '#28ca41';
+                }
+            }
+        ];
+        
+        // 逐步输入文字
+        function typeText(input, text) {
+            input.value = '';
+            let i = 0;
+            const interval = setInterval(() => {
+                if (i < text.length) {
+                    input.value += text[i];
+                    i++;
+                } else {
+                    clearInterval(interval);
+                }
+            }, 80);
+        }
+        
+        // 启用/禁用表单
+        function enableForm(enabled) {
+            const inputs = document.querySelectorAll('.mock-input, .mock-select');
+            inputs.forEach(input => {
+                if (!enabled) input.disabled = true;
+            });
+            document.getElementById('inputAgree').disabled = !enabled;
+            document.getElementById('submitBtn').disabled = !enabled;
+        }
+        
+        // 更新步骤显示
+        function updateStepDisplay(stepIndex, status) {
+            // 移除所有状态的类
+            const allSteps = document.querySelectorAll('.flow-step');
+            allSteps.forEach(step => {
+                step.classList.remove('active', 'completed', 'failed');
+            });
+            
+            // 更新当前及之前步骤的状态
+            for (let i = 0; i <= stepIndex; i++) {
+                const step = document.getElementById(`step-${i}`);
+                if (i < stepIndex) {
+                    step.classList.add('completed');
+                    step.querySelector('.step-status').textContent = '✅';
+                } else if (i === stepIndex) {
+                    if (status === 'active') {
+                        step.classList.add('active');
+                        step.querySelector('.step-status').textContent = '⏳';
+                    } else if (status === 'completed') {
+                        step.classList.add('completed');
+                        step.querySelector('.step-status').textContent = '✅';
+                    } else if (status === 'failed') {
+                        step.classList.add('failed');
+                        step.querySelector('.step-status').textContent = '❌';
+                    }
+                }
+            }
+        }
+        
+        // 添加日志
+        function addLog(message, type = 'action') {
+            const logArea = document.getElementById('logArea');
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerHTML = `<span class="log-time">[${time}]</span><span class="log-${type}">${message}</span>`;
+            logArea.appendChild(entry);
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+        
+        // 执行单个步骤
+        async function executeStep(stepIndex) {
+            if (stepIndex >= steps.length) {
+                addLog('所有步骤执行完成！', 'success');
+                showResults();
+                return;
+            }
+            
+            const step = steps[stepIndex];
+            currentStep = stepIndex;
+            
+            updateStepDisplay(stepIndex, 'active');
+            addLog(`执行: ${step.description}`);
+            addLog(`  代码: ${step.code}`, 'action');
+            
+            // 模拟等待
+            await new Promise(resolve => setTimeout(resolve, 600));
+            
+            // 执行步骤
+            step.execute();
+            
+            await new Promise(resolve => setTimeout(resolve, 400));
+            
+            updateStepDisplay(stepIndex, 'completed');
+        }
+        
+        // 显示结果
+        function showResults() {
+            document.getElementById('resultBox').classList.add('active');
+            document.getElementById('resultUsername').textContent = formData.username;
+            document.getElementById('resultEmail').textContent = formData.email;
+            document.getElementById('resultCountry').textContent = 
+                document.querySelector(`#inputCountry option[value="${formData.country}"]`).textContent;
+            document.getElementById('resultAgree').textContent = formData.agree ? '是' : '否';
+        }
+        
+        // 重置演示
+        function resetDemo() {
+            isRunning = false;
+            currentStep = -1;
+            
+            // 重置步骤显示
+            document.querySelectorAll('.flow-step').forEach(step => {
+                step.classList.remove('active', 'completed', 'failed');
+                step.querySelector('.step-status').textContent = '';
+            });
+            
+            // 重置表单
+            document.getElementById('mockForm').style.display = 'block';
+            document.getElementById('successView').style.display = 'none';
+            document.getElementById('inputUsername').value = '';
+            document.getElementById('inputEmail').value = '';
+            document.getElementById('inputCountry').value = '';
+            document.getElementById('inputAgree').checked = false;
+            
+            document.querySelectorAll('.mock-input, .mock-select').forEach(el => {
+                el.classList.remove('highlight');
+                el.disabled = true;
+            });
+            document.getElementById('inputAgree').classList.remove('highlight');
+            document.getElementById('submitBtn').classList.remove('highlight');
+            
+            // 重置URL栏
+            document.getElementById('urlBar').textContent = 'about:blank';
+            document.getElementById('urlBar').style.color = '#aaa';
+            
+            // 清空日志
+            document.getElementById('logArea').innerHTML = `
+                <div class="log-entry">
+                    <span class="log-time">[--:--:--]</span>
+                    <span class="log-action">已重置，等待开始...</span>
+                </div>
+            `;
+            
+            // 隐藏结果
+            document.getElementById('resultBox').classList.remove('active');
+        }
+        
+        // 运行完整演示
+        async function runDemo() {
+            if (isRunning) return;
+            
+            resetDemo();
+            isRunning = true;
+            
+            addLog('='.repeat(40), 'action');
+            addLog('开始执行自动化脚本', 'success');
+            addLog('='.repeat(40), 'action');
+            
+            for (let i = 0; i < steps.length; i++) {
+                if (!isRunning) break;
+                await executeStep(i);
+                await new Promise(resolve => setTimeout(resolve, 300));
+            }
+            
+            if (isRunning) {
+                addLog('脚本执行完成！', 'success');
+            }
+            isRunning = false;
+        }
+        
+        // 逐步执行
+        async function stepThrough() {
+            if (isRunning) return;
+            
+            if (currentStep === -1) {
+                addLog('='.repeat(40), 'action');
+                addLog('逐步执行模式启动', 'success');
+                addLog('='.repeat(40), 'action');
+            }
+            
+            if (currentStep < steps.length - 1) {
+                isRunning = true;
+                await executeStep(currentStep + 1);
+                isRunning = false;
+            } else {
+                addLog('所有步骤已执行完毕，请重置后重试', 'action');
+            }
+        }
+    </script>
+</body>
+</html>

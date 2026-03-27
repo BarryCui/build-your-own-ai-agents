@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 10: Memory Agent 理论演示</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+      min-height: 100vh;
+      padding: 2rem;
+      color: #e0e0e0;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    h1 {
+      color: #00d4ff;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .panel {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .panel-title {
+      color: #00ff88;
+      font-size: 1.1rem;
+      margin-bottom: 1rem;
+    }
+    .memory-diagram {
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding: 2rem;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+    .memory-tier {
+      text-align: center;
+      padding: 1.5rem;
+      border-radius: 12px;
+      min-width: 200px;
+    }
+    .stm {
+      background: rgba(255, 165, 0, 0.1);
+      border: 2px solid rgba(255, 165, 0, 0.5);
+    }
+    .ltm {
+      background: rgba(138, 43, 226, 0.1);
+      border: 2px solid rgba(138, 43, 226, 0.5);
+    }
+    .memory-title {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    .stm .memory-title { color: #ffa500; }
+    .ltm .memory-title { color: #da70d6; }
+    .memory-desc {
+      font-size: 0.9rem;
+      color: #888;
+      margin-bottom: 1rem;
+    }
+    .memory-content {
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 1rem;
+      text-align: left;
+      font-family: monospace;
+      font-size: 0.85rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      margin: 0.25rem;
+    }
+    .badge-short { background: rgba(255,165,0,0.3); color: #ffa500; }
+    .badge-long { background: rgba(138,43,226,0.3); color: #da70d6; }
+    .demo-area {
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin: 1rem 0;
+    }
+    .query-input {
+      width: 100%;
+      padding: 1rem;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 8px;
+      color: #fff;
+      font-size: 1rem;
+      margin-bottom: 1rem;
+    }
+    .btn {
+      background: linear-gradient(135deg, #00d4ff, #00ff88);
+      color: #000;
+      border: none;
+      padding: 0.75rem 2rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      font-weight: bold;
+    }
+    .btn:hover { opacity: 0.9; }
+    .result {
+      background: rgba(0,0,0,0.4);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-top: 1rem;
+      font-family: monospace;
+      white-space: pre-wrap;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+    .rag-flow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 1rem;
+      flex-wrap: wrap;
+    }
+    .rag-step {
+      background: rgba(0,212,255,0.1);
+      border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-size: 0.85rem;
+    }
+    .rag-arrow {
+      color: #00d4ff;
+      font-size: 1.2rem;
+    }
+    .memory-list {
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    .memory-item {
+      background: rgba(0,0,0,0.2);
+      border-radius: 6px;
+      padding: 0.75rem;
+      margin-bottom: 0.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .memory-item-content {
+      flex: 1;
+      font-size: 0.9rem;
+    }
+    .memory-item-type {
+      font-size: 0.75rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 4px;
+      margin-left: 0.5rem;
+    }
+    .type-fact { background: rgba(0,212,255,0.2); color: #00d4ff; }
+    .type-preference { background: rgba(0,255,136,0.2); color: #00ff88; }
+    .type-context { background: rgba(255,170,0,0.2); color: #ffaa00; }
+    .log-entry {
+      padding: 0.5rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+      font-family: monospace;
+      font-size: 0.9rem;
+    }
+    .log-time { color: #666; margin-right: 0.5rem; }
+    .log-rag { color: #da70d6; }
+    .log-store { color: #00ff88; }
+    .log-retrieve { color: #ffa500; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🧠 Day 10: Memory Agent 理论演示</h1>
+    
+    <div class="panel">
+      <div class="panel-title">🧠 双层记忆架构</div>
+      <div class="memory-diagram">
+        <div class="memory-tier stm">
+          <div class="memory-title">短时记忆 (STM)</div>
+          <div class="memory-desc">当前会话 · 内存存储</div>
+          <div class="memory-content">
+            user: 你好，我叫张三
+            assistant: 你好张三！
+            user: 我喜欢喝美式咖啡
+          </div>
+          <div style="margin-top:1rem;">
+            <span class="badge badge-short">会话级</span>
+            <span class="badge badge-short">快速</span>
+            <span class="badge badge-short">易失</span>
+          </div>
+        </div>
+        
+        <div style="font-size:2rem;color:#00d4ff;">↔</div>
+        
+        <div class="memory-tier ltm">
+          <div class="memory-title">长时记忆 (LTM)</div>
+          <div class="memory-desc">跨会话 · 持久存储</div>
+          <div class="memory-content">
+            [fact] 用户姓名：张三
+            [preference] 咖啡：美式，不加糖
+            [fact] 工作：百度工程师
+          </div>
+          <div style="margin-top:1rem;">
+            <span class="badge badge-long">持久</span>
+            <span class="badge badge-long">向量检索</span>
+            <span class="badge badge-long">可扩展</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🔍 RAG 检索流程</div>
+      <div class="rag-flow">
+        <div class="rag-step">💬 用户问题</div>
+        <div class="rag-arrow">→</div>
+        <div class="rag-step">📊 Query Encoding</div>
+        <div class="rag-arrow">→</div>
+        <div class="rag-step">🔍 Vector Search</div>
+        <div class="rag-arrow">→</div>
+        <div class="rag-step">📋 Rerank</div>
+        <div class="rag-arrow">→</div>
+        <div class="rag-step">✨ LLM Generate</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🧪 记忆存储演示</div>
+      <div class="demo-area">
+        <input type="text" class="query-input" id="memoryInput" placeholder="输入要记住的信息..." value="我叫李四，喜欢喝茶，不喜欢碳酸饮料">
+        <button class="btn" onclick="storeMemory()">存储记忆</button>
+        
+        <div class="memory-list" id="memoryList">
+          <div class="memory-item">
+            <div class="memory-item-content">[fact] 用户姓名：张三</div>
+            <span class="memory-item-type type-fact">fact</span>
+          </div>
+          <div class="memory-item">
+            <div class="memory-item-content">[preference] 咖啡偏好：美式，不加糖</div>
+            <span class="memory-item-type type-preference">preference</span>
+          </div>
+          <div class="memory-item">
+            <div class="memory-item-content">[fact] 工作地点：北京</div>
+            <span class="memory-item-type type-fact">fact</span>
+          </div>
+          <div class="memory-item">
+            <div class="memory-item-content">[context] 正在学习 AI Agent 开发</div>
+            <span class="memory-item-type type-context">context</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">🔍 记忆检索演示</div>
+      <div class="demo-area">
+        <input type="text" class="query-input" id="queryInput" placeholder="输入搜索内容..." value="我喜欢喝什么？">
+        <button class="btn" onclick="retrieveMemory()">检索记忆</button>
+        
+        <div class="result" id="resultArea">
+          检索结果将显示在这里...
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">📝 RAG 检索日志</div>
+      <div class="demo-area" id="logArea">
+        <div class="log-entry">
+          <span class="log-time">[00:00:00]</span>
+          <span>💾 记忆系统就绪，等待操作...</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title">💡 记忆类型说明</div>
+      <div class="demo-area">
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;">
+          <div class="memory-item">
+            <div class="memory-item-content">fact</div>
+            <span class="memory-item-type type-fact">事实</span>
+          </div>
+          <div style="font-size:0.85rem;color:#888;padding:0.5rem;">用户的基本信息，如姓名、工作地点等</div>
+          
+          <div class="memory-item">
+            <div class="memory-item-content">preference</div>
+            <span class="memory-item-type type-preference">偏好</span>
+          </div>
+          <div style="font-size:0.85rem;color:#888;padding:0.5rem;">用户的喜好和习惯，如咖啡口味、穿衣风格等</div>
+          
+          <div class="memory-item">
+            <div class="memory-item-content">context</div>
+            <span class="memory-item-type type-context">上下文</span>
+          </div>
+          <div style="font-size:0.85rem;color:#888;padding:0.5rem;">当前任务或项目的背景信息</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align: center; margin-top: 2rem; color: #666;">
+      <p>💡 提示：向量检索让 AI 能理解语义，即使表述不同也能找到相关记忆</p>
+      <p>👉 下一节：Day 11 - Memory Agent RAG 实战</p>
+    </div>
+  </div>
+
+  <script>
+    let memories = [
+      { id: 1, content: '用户姓名：张三', type: 'fact' },
+      { id: 2, content: '咖啡偏好：美式，不加糖', type: 'preference' },
+      { id: 3, content: '工作地点：北京', type: 'fact' },
+      { id: 4, content: '正在学习 AI Agent 开发', type: 'context' },
+    ];
+    
+    function addLog(message, type) {
+      const logArea = document.getElementById('logArea');
+      const time = new Date().toLocaleTimeString();
+      const entry = document.createElement('div');
+      entry.className = 'log-entry';
+      entry.innerHTML = `<span class="log-time">[${time}]</span><span class="log-${type}">${message}</span>`;
+      logArea.appendChild(entry);
+      logArea.scrollTop = logArea.scrollHeight;
+    }
+    
+    function renderMemories() {
+      const list = document.getElementById('memoryList');
+      list.innerHTML = memories.map(m => `
+        <div class="memory-item">
+          <div class="memory-item-content">[${m.type}] ${m.content}</div>
+          <span class="memory-item-type type-${m.type}">${m.type}</span>
+        </div>
+      `).join('');
+    }
+    
+    function storeMemory() {
+      const input = document.getElementById('memoryInput');
+      const content = input.value.trim();
+      if (!content) return;
+      
+      addLog(`💾 存储记忆: "${content}"`, 'store');
+      
+      // 简单判断类型
+      let type = 'fact';
+      if (content.includes('喜欢') || content.includes('偏好') || content.includes('讨厌')) {
+        type = 'preference';
+      } else if (content.includes('正在') || content.includes('项目') || content.includes('任务')) {
+        type = 'context';
+      }
+      
+      memories.push({
+        id: Date.now(),
+        content: content,
+        type: type
+      });
+      
+      renderMemories();
+      input.value = '';
+      addLog(`✅ 记忆已存储，类型: ${type}`, 'store');
+    }
+    
+    function retrieveMemory() {
+      const query = document.getElementById('queryInput').value.trim();
+      const resultArea = document.getElementById('resultArea');
+      
+      if (!query) return;
+      
+      addLog(`🔍 开始检索: "${query}"`, 'retrieve');
+      resultArea.textContent = '正在检索...';
+      
+      setTimeout(() => {
+        // 简单的关键词匹配演示
+        const queryWords = query.toLowerCase().split(/\s+/);
+        const relevant = memories.filter(m => {
+          const content = m.content.toLowerCase();
+          return queryWords.some(word => content.includes(word));
+        });
+        
+        if (relevant.length > 0) {
+          resultArea.textContent = `✅ 找到 ${relevant.length} 条相关记忆：\n\n` + 
+            relevant.map(m => `[${m.type}] ${m.content}`).join('\n');
+          addLog(`📋 检索完成，找到 ${relevant.length} 条记忆`, 'retrieve');
+        } else {
+          resultArea.textContent = '❌ 未找到相关记忆';
+          addLog('❌ 未找到匹配的记忆', 'retrieve');
+        }
+      }, 300);
+    }
+    
+    // 初始化
+    renderMemories();
+    setTimeout(() => {
+      addLog('🧠 长时记忆已加载，共 4 条记忆', 'rag');
+    }, 500);
+  </script>
+</body>
+</html>

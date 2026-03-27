@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 06 Demo | 部署流程演示</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            background: #0a0a0f;
+            color: #e0e0e0;
+            font-family: 'Space Grotesk', sans-serif;
+            min-height: 100vh;
+            line-height: 1.6;
+        }
+
+        .navbar {
+            background: rgba(255,255,255,0.03);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding: 0.75rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .navbar-brand {
+            font-size: 0.9rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .container {
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 2.5rem 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header p {
+            color: #888;
+            font-size: 0.95rem;
+        }
+
+        .flow-diagram {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .flow-diagram h2 {
+            font-size: 1rem;
+            color: #888;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .flow-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .flow-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 1.25rem;
+            padding: 1rem 0;
+            position: relative;
+        }
+
+        .flow-item:not(:last-child) {
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .flow-item:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 19px;
+            top: 48px;
+            width: 2px;
+            height: 20px;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .step-num {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.9rem;
+            flex-shrink: 0;
+        }
+
+        .step-num.done {
+            background: linear-gradient(135deg, #22c55e, #16a34a);
+            color: white;
+        }
+
+        .step-num.current {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            color: white;
+        }
+
+        .step-num.pending {
+            background: rgba(255,255,255,0.08);
+            color: #555;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .step-content h3 {
+            font-size: 1rem;
+            margin-bottom: 0.25rem;
+            color: #e0e0e0;
+        }
+
+        .step-content p {
+            font-size: 0.85rem;
+            color: #888;
+            margin-bottom: 0.5rem;
+        }
+
+        .step-content code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            background: rgba(0,212,255,0.1);
+            color: #00d4ff;
+            padding: 0.15rem 0.5rem;
+            border-radius: 4px;
+        }
+
+        .step-content .cmd {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: #aaa;
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            display: inline-block;
+            margin-top: 0.25rem;
+        }
+
+        .file-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .file-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 10px;
+            padding: 1rem;
+        }
+
+        .file-card h4 {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.82rem;
+            color: #00d4ff;
+            margin-bottom: 0.5rem;
+        }
+
+        .file-card pre {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.75rem;
+            color: #aaa;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .tip-box {
+            background: rgba(245,158,11,0.08);
+            border: 1px solid rgba(245,158,11,0.2);
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            margin: 1.5rem 0;
+            font-size: 0.85rem;
+            color: #f59e0b;
+        }
+
+        .tip-box strong {
+            display: block;
+            margin-bottom: 0.25rem;
+            color: #fbbf24;
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+
+        .info-card {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 12px;
+            padding: 1.25rem;
+        }
+
+        .info-card h4 {
+            font-size: 0.8rem;
+            color: #888;
+            margin-bottom: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .info-card ul {
+            list-style: none;
+            font-size: 0.85rem;
+            color: #aaa;
+        }
+
+        .info-card li {
+            padding: 0.25rem 0;
+        }
+
+        .info-card li::before {
+            content: '→ ';
+            color: #00d4ff;
+        }
+
+        @media (max-width: 600px) {
+            .container { padding: 1.5rem 1rem; }
+            .info-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <span class="navbar-brand">🚀 AI Agent 课程 · Day 06</span>
+        <span style="font-size: 0.75rem; color: #555;">第一次云端部署</span>
+    </nav>
+
+    <div class="container">
+        <div class="header">
+            <h1>🚀 部署流程演示</h1>
+            <p>Day 06: 将 Flask Agent 部署到 Railway/Render 云平台</p>
+        </div>
+
+        <div class="flow-diagram">
+            <h2>📋 部署步骤总览</h2>
+
+            <div class="flow-steps">
+                <div class="flow-item">
+                    <div class="step-num done">✓</div>
+                    <div class="step-content">
+                        <h3>准备项目代码</h3>
+                        <p>确保项目包含 <code>app.py</code>、<code>requirements.txt</code>、<code>Procfile</code></p>
+                        <div class="cmd">git init && git add . && git commit -m "ready"</div>
+                    </div>
+                </div>
+
+                <div class="flow-item">
+                    <div class="step-num done">✓</div>
+                    <div class="step-content">
+                        <h3>推送到 GitHub</h3>
+                        <p>创建仓库并将代码上传，部署平台从 GitHub 获取代码</p>
+                        <div class="cmd">git remote add origin https://github.com/YOU/repo.git && git push -u origin main</div>
+                    </div>
+                </div>
+
+                <div class="flow-item">
+                    <div class="step-num current">3</div>
+                    <div class="step-content">
+                        <h3>创建云端项目</h3>
+                        <p>在 Railway 或 Render 创建项目，从 GitHub 导入仓库</p>
+                        <p style="margin-top:0.5rem;">
+                            <code>railway.app</code> 或 <code>render.com</code>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flow-item">
+                    <div class="step-num pending">4</div>
+                    <div class="step-content">
+                        <h3>配置环境变量</h3>
+                        <p>设置 <code>OPENAI_API_KEY</code> 等敏感信息（不在代码中硬编码）</p>
+                        <div class="cmd">OPENAI_API_KEY=sk-xxxx-your-key</div>
+                    </div>
+                </div>
+
+                <div class="flow-item">
+                    <div class="step-num pending">5</div>
+                    <div class="step-content">
+                        <h3>自动构建并部署</h3>
+                        <p>平台自动安装依赖、运行构建、启动服务。等待约 1-3 分钟。</p>
+                    </div>
+                </div>
+
+                <div class="flow-item">
+                    <div class="step-num pending">6</div>
+                    <div class="step-content">
+                        <h3>获得公开 URL 🎉</h3>
+                        <p>部署成功，获得公开访问地址，全球任何人都能访问你的 Agent！</p>
+                        <div class="cmd">https://my-agent.railway.app</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tip-box">
+            <strong>💡 本 Demo 说明</strong>
+            由于浏览器无法真正连接云服务器，本页面展示部署流程的示意图。<br>
+            实际操作需要你：注册 Railway/Render 账号，连接 GitHub，并设置环境变量。
+        </div>
+
+        <div class="flow-diagram">
+            <h2>📁 关键配置文件</h2>
+
+            <div class="file-cards">
+                <div class="file-card">
+                    <h4>requirements.txt</h4>
+                    <pre>flask>=2.3.0
+flask-cors>=4.0.0
+openai>=1.0.0
+gunicorn>=21.0.0</pre>
+                </div>
+                <div class="file-card">
+                    <h4>Procfile</h4>
+                    <pre>web: gunicorn app:app -b 0.0.0.0:$PORT -w 4</pre>
+                </div>
+                <div class="file-card">
+                    <h4>railway.json</h4>
+                    <pre>{
+  "build": { "builder": "NIXPACKS" },
+  "deploy": { "numReplicas": 1 }
+}</pre>
+                </div>
+                <div class="file-card">
+                    <h4>app.py (关键部分)</h4>
+                    <pre>PORT = int(os.environ.get("PORT", 5001))
+app.run(host="0.0.0.0", port=PORT)</pre>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-grid">
+            <div class="info-card">
+                <h4>Railway 平台特点</h4>
+                <ul>
+                    <li>自动检测 Python 项目</li>
+                    <li>免费额度够学习用</li>
+                    <li>界面简洁直观</li>
+                    <li>自动 HTTPS</li>
+                    <li>从 GitHub 自动部署</li>
+                </ul>
+            </div>
+            <div class="info-card">
+                <h4>Render 平台特点</h4>
+                <ul>
+                    <li>支持 render.yaml 配置</li>
+                    <li>更丰富的配置选项</li>
+                    <li>免费额度同样充足</li>
+                    <li>支持定时任务/后台服务</li>
+                    <li>从 GitHub 自动部署</li>
+                </ul>
+            </div>
+            <div class="info-card">
+                <h4>⚠️ 常见错误</h4>
+                <ul>
+                    <li>ModuleNotFoundError → 检查 requirements.txt</li>
+                    <li>端口错误 → 使用 $PORT 环境变量</li>
+                    <li>API 不工作 → 检查 OPENAI_API_KEY</li>
+                    <li>超时 → 30秒限制，加 gunicorn timeout</li>
+                </ul>
+            </div>
+            <div class="info-card">
+                <h4>🔧 调试技巧</h4>
+                <ul>
+                    <li>查看 Railway/Render 实时日志</li>
+                    <li>访问 /health 检查服务状态</li>
+                    <li>git push 自动触发重新部署</li>
+                    <li>环境变量变更需要重新部署</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

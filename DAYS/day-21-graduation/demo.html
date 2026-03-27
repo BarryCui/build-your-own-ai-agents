@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 21 - 毕业典礼 | AI Agent 21天修炼</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { color: #94a3b8; font-size: 1.2em; }
+        .progress-bar {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 3px;
+            margin: 20px auto;
+            max-width: 400px;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #ffd700, #ff8c00);
+            height: 20px;
+            border-radius: 20px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .graduation-banner {
+            text-align: center;
+            padding: 40px;
+            background: linear-gradient(135deg, rgba(255,215,0,0.1), rgba(255,140,0,0.1));
+            border-radius: 20px;
+            border: 2px solid rgba(255,215,0,0.3);
+            margin: 20px 0;
+        }
+        .graduation-banner .trophy {
+            font-size: 5em;
+            margin-bottom: 20px;
+        }
+        .graduation-banner h2 {
+            font-size: 1.8em;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        .graduation-banner p {
+            color: #94a3b8;
+        }
+        .section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 20px 0;
+        }
+        .section h2 {
+            color: #ffd700;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .achievement-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .achievement-card {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .achievement-card:hover {
+            transform: translateY(-3px);
+        }
+        .achievement-card .icon {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        .achievement-card h3 {
+            color: #ffd700;
+            margin-bottom: 5px;
+        }
+        .achievement-card p {
+            color: #94a3b8;
+            font-size: 0.85em;
+        }
+        .week-summary {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .week-card {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 15px;
+            border-top: 3px solid;
+        }
+        .week-card.week1 { border-color: #00d4ff; }
+        .week-card.week2 { border-color: #7c3aed; }
+        .week-card.week3 { border-color: #ffd700; }
+        .week-card h3 {
+            margin-bottom: 10px;
+        }
+        .week-card ul {
+            list-style: none;
+            font-size: 0.85em;
+            color: #94a3b8;
+        }
+        .week-card li::before {
+            content: '✓ ';
+            color: #3fb950;
+        }
+        .next-steps {
+            background: linear-gradient(135deg, rgba(124,58,237,0.1), rgba(0,212,255,0.1));
+            border-radius: 12px;
+            padding: 20px;
+            margin: 15px 0;
+        }
+        .next-steps h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+        }
+        .next-steps ol {
+            padding-left: 20px;
+        }
+        .next-steps li {
+            padding: 8px 0;
+            color: #c9d1d9;
+        }
+        .checklist {
+            list-style: none;
+        }
+        .checklist li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        .checklist li::before {
+            content: '☐ ';
+            color: #ffd700;
+        }
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            padding: 20px;
+            color: #64748b;
+        }
+        .celebration {
+            text-align: center;
+            padding: 30px;
+        }
+        .celebration .emoji-rain {
+            font-size: 2em;
+            animation: bounce 1s infinite alternate;
+        }
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Day 21: 毕业典礼</h1>
+            <p class="subtitle">AI Agent 开发者 21天修炼</p>
+            <div class="progress-bar">
+                <div class="progress-fill">🎓 100% 毕业</div>
+            </div>
+        </header>
+        
+        <div class="graduation-banner">
+            <div class="trophy">🏆</div>
+            <h2>恭喜你完成全部课程！</h2>
+            <p>你已掌握 AI Agent 开发的核心技能</p>
+        </div>
+        
+        <div class="section">
+            <h2>🎖️ 成就解锁</h2>
+            <div class="achievement-grid">
+                <div class="achievement-card">
+                    <div class="icon">🤖</div>
+                    <h3>AI Agent 开发者</h3>
+                    <p>完成 21 天修炼</p>
+                </div>
+                <div class="achievement-card">
+                    <div class="icon">📚</div>
+                    <h3>知识库专家</h3>
+                    <p>掌握 RAG 技术</p>
+                </div>
+                <div class="achievement-card">
+                    <div class="icon">🐳</div>
+                    <h3>容器化大师</h3>
+                    <p>Docker 部署上线</p>
+                </div>
+                <div class="achievement-card">
+                    <div class="icon">🚀</div>
+                    <h3>全栈开发者</h3>
+                    <p>前后端+AI+DevOps</p>
+                </div>
+                <div class="achievement-card">
+                    <div class="icon">📊</div>
+                    <h3>性能优化师</h3>
+                    <p>掌握监控调优</p>
+                </div>
+                <div class="achievement-card">
+                    <div class="icon">🎓</div>
+                    <h3>毕业学员</h3>
+                    <p>正式结业</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>📅 21 天课程回顾</h2>
+            <div class="week-summary">
+                <div class="week-card week1">
+                    <h3>Week 1: 基础入门</h3>
+                    <ul>
+                        <li>Prompt 工程</li>
+                        <li>RAG 检索</li>
+                        <li>对话设计</li>
+                        <li>情感分析</li>
+                    </ul>
+                </div>
+                <div class="week-card week2">
+                    <h3>Week 2: 工具集成</h3>
+                    <ul>
+                        <li>浏览器自动化</li>
+                        <li>代码执行</li>
+                        <li>记忆系统</li>
+                        <li>工具调用</li>
+                    </ul>
+                </div>
+                <div class="week-card week3">
+                    <h3>Week 3: 生产部署</h3>
+                    <ul>
+                        <li>项目开发</li>
+                        <li>模块整合</li>
+                        <li>Docker 容器</li>
+                        <li>云服务器部署</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🚀 下一步行动</h2>
+            <div class="next-steps">
+                <ol>
+                    <li><strong>完善项目 README</strong> - 运行 <code>python code.py --generate-readme</code></li>
+                    <li><strong>提交到 GitHub</strong> - 运行 <code>python code.py --checklist</code></li>
+                    <li><strong>写一篇技术博客</strong> - 分享你的学习心得</li>
+                    <li><strong>发布到社交媒体</strong> - 运行 <code>python code.py --social-post</code></li>
+                </ol>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>✅ 上线检查清单</h2>
+            <ul class="checklist">
+                <li>核心功能完整可用，错误处理正常</li>
+                <li>输入过滤、输出审核、速率限制生效</li>
+                <li>Docker 镜像构建成功</li>
+                <li>Nginx + HTTPS 配置正确</li>
+                <li>监控告警已配置</li>
+                <li>README 文档完整</li>
+                <li>GitHub 仓库已创建</li>
+            </ul>
+        </div>
+        
+        <div class="celebration">
+            <div class="emoji-rain">🎉 🎊 🎉 🎊 🎉</div>
+            <h2 style="color: #ffd700; margin: 20px 0;">恭喜毕业！</h2>
+            <p style="color: #94a3b8; max-width: 500px; margin: 0 auto;">
+                21 天只是一个开始，AI Agent 的世界无限大。<br>
+                祝你在 AI 开发的道路上一路顺风！
+            </p>
+        </div>
+        
+        <footer>
+            <p>🏆 AI Agent 开发者 21天修炼 | 课程完成</p>
+            <p style="margin-top: 10px;">🎓 100% | 21/21 Days Completed</p>
+        </footer>
+    </div>
+</body>
+</html>

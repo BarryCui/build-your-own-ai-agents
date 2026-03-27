@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day {{ day.id }}: {{ day.title }} | 21天AI Agent课程</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🤖</text></svg>">
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    /* Day page specific styles */
+    .day-page {
+      padding-top: 100px;
+      padding-bottom: 4rem;
+    }
+
+    .day-header {
+      margin-bottom: 2rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .day-breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      color: var(--text-tertiary);
+      margin-bottom: 1rem;
+    }
+
+    .day-breadcrumb a {
+      color: var(--accent-cyan);
+      text-decoration: none;
+    }
+
+    .day-breadcrumb a:hover {
+      text-decoration: underline;
+    }
+
+    .day-week-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.75rem;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .week-1 .day-week-badge { background: rgba(0, 212, 255, 0.15); color: var(--accent-cyan); }
+    .week-2 .day-week-badge { background: rgba(168, 85, 247, 0.15); color: var(--accent-purple); }
+    .week-3 .day-week-badge { background: rgba(244, 114, 182, 0.15); color: var(--accent-pink); }
+
+    .day-title {
+      font-size: 2rem;
+      margin-bottom: 0.5rem;
+    }
+
+    .day-theme {
+      font-size: 1.1rem;
+      color: var(--accent-cyan);
+      margin-bottom: 0.75rem;
+    }
+
+    .day-goal {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .day-goal::before {
+      content: '🎯';
+      flex-shrink: 0;
+    }
+
+    /* Day content layout */
+    .day-content {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 2rem;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .day-content {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Sections */
+    .day-section {
+      margin-bottom: 2.5rem;
+    }
+
+    .day-section h2 {
+      font-size: 1.25rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .day-section h3 {
+      font-size: 1rem;
+      color: var(--accent-cyan);
+      margin-top: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    /* Code block */
+    .code-block {
+      background: #0d0d14;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 1rem 0;
+    }
+
+    .code-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1rem;
+      background: var(--bg-tertiary);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .code-block-header span {
+      font-size: 0.8rem;
+      color: var(--text-tertiary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .code-block pre {
+      padding: 1.25rem;
+      margin: 0;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      line-height: 1.8;
+      overflow-x: auto;
+      max-height: 500px;
+    }
+
+    .code-block code {
+      color: #e0e0e0;
+    }
+
+    /* Sidebar */
+    .day-sidebar {
+      position: sticky;
+      top: 100px;
+    }
+
+    .sidebar-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .sidebar-card h3 {
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    /* Key concepts */
+    .key-concepts {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .key-concepts li {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      padding: 0.5rem 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .key-concepts li:last-child {
+      border-bottom: none;
+    }
+
+    .key-concepts li::before {
+      content: '•';
+      color: var(--accent-cyan);
+    }
+
+    /* Demo card */
+    .demo-card-header {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+
+    #chatDemo {
+      min-height: 300px;
+    }
+
+    /* Navigation */
+    .day-nav {
+      display: flex;
+      gap: 1rem;
+      margin-top: 2rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .day-nav a {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 1rem;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+      transition: all 0.2s ease;
+    }
+
+    .day-nav a:hover {
+      border-color: var(--accent-cyan);
+      color: var(--text-primary);
+    }
+
+    .day-nav a.next {
+      justify-content: flex-end;
+    }
+
+    /* Difficulty badge */
+    .difficulty-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 100px;
+      font-size: 0.75rem;
+      background: rgba(168, 85, 247, 0.15);
+      color: var(--accent-purple);
+    }
+
+    /* Readme content */
+    .readme-content {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      font-size: 0.9rem;
+      line-height: 1.8;
+      color: var(--text-secondary);
+      max-height: 600px;
+      overflow-y: auto;
+    }
+
+    .readme-content h1, .readme-content h2, .readme-content h3 {
+      color: var(--text-primary);
+      margin-top: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .readme-content h1 { font-size: 1.5rem; }
+    .readme-content h2 { font-size: 1.25rem; }
+    .readme-content h3 { font-size: 1.05rem; color: var(--accent-cyan); }
+
+    .readme-content p {
+      margin-bottom: 1rem;
+    }
+
+    .readme-content code {
+      background: var(--bg-tertiary);
+      padding: 0.15rem 0.4rem;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85em;
+    }
+
+    .readme-content pre code {
+      display: block;
+      padding: 1rem;
+      background: #0d0d14;
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    .readme-content ul, .readme-content ol {
+      margin-left: 1.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .readme-content li {
+      margin-bottom: 0.5rem;
+    }
+
+    .readme-content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+    }
+
+    .readme-content th, .readme-content td {
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+
+    .readme-content th {
+      background: var(--bg-tertiary);
+    }
+
+    .readme-content blockquote {
+      border-left: 3px solid var(--accent-cyan);
+      padding-left: 1rem;
+      margin: 1rem 0;
+      color: var(--text-tertiary);
+    }
+  </style>
+</head>
+<body class="week-{{ day.week }}">
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="/" class="logo">
+        <div class="logo-icon">🤖</div>
+        <span>Build Your Own AI Agent</span>
+      </a>
+      <nav class="nav">
+        <ul class="nav-links">
+          <li><a href="/">首页</a></li>
+          <li><a href="/#syllabus">课程大纲</a></li>
+          <li><a href="https://github.com" target="_blank">GitHub</a></li>
+        </ul>
+        <a href="https://github.com" class="github-btn" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+          </svg>
+          Star
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Day Content -->
+  <main class="day-page">
+    <div class="container">
+      <!-- Day Header -->
+      <div class="day-header">
+        <div class="day-breadcrumb">
+          <a href="/">← 首页</a>
+          <span>/</span>
+          <span>{{ day.week_name }}</span>
+          <span>/</span>
+          <span>Day {{ day.id }}</span>
+        </div>
+
+        <div class="day-week-badge">
+          <span>📅</span>
+          {{ day.week_name }}
+        </div>
+
+        <h1 class="day-title">Day {{ day.id }}: {{ day.title }}</h1>
+        <p class="day-theme">{{ day.theme }}</p>
+
+        <div class="day-goal">
+          {{ day.goal }}
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <div class="day-content">
+        <!-- Main Column -->
+        <div class="day-main">
+          <!-- Description -->
+          <div class="day-section">
+            <h2>📖 概述</h2>
+            <p>{{ day.description }}</p>
+          </div>
+
+          <!-- Theory / README -->
+          <div class="day-section">
+            <h2>📚 理论教程</h2>
+            <div class="readme-content">
+              {{ readme_content | safe }}
+            </div>
+          </div>
+
+          <!-- Code -->
+          <div class="day-section">
+            <h2>💻 代码实现</h2>
+            <div class="code-block">
+              <div class="code-block-header">
+                <span>{{ day.folder }}/code.py</span>
+                <span>{{ day.id|string + '-py' }}</span>
+              </div>
+              <pre><code>{{ code_content | escape }}</code></pre>
+            </div>
+          </div>
+
+          <!-- Demo Link -->
+          <div class="day-section">
+            <h2>🎮 互动演示</h2>
+            <p style="color: var(--text-secondary); margin-bottom: 1rem;">
+              体验Day {{ day.id }}的互动演示效果：
+            </p>
+            <a href="/demo/{{ day.id }}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+              🚀 打开Day {{ day.id }}演示
+            </a>
+          </div>
+
+          <!-- Navigation -->
+          <div class="day-nav">
+            {% if prev_day %}
+            <a href="/day/{{ prev_day.id }}" class="prev">
+              ← Day {{ prev_day.id }}: {{ prev_day.title }}
+            </a>
+            {% else %}
+            <a href="/" class="prev">
+              ← 返回首页
+            </a>
+            {% endif %}
+
+            {% if next_day %}
+            <a href="/day/{{ next_day.id }}" class="next">
+              Day {{ next_day.id }}: {{ next_day.title }} →
+            </a>
+            {% else %}
+            <a href="/" class="next">
+              课程完成！🎉
+            </a>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Sidebar -->
+        <aside class="day-sidebar">
+          <!-- Demo (embedded) -->
+          <div class="sidebar-card">
+            <div class="demo-card-header">
+              <span>🎮</span>
+              <strong>实时演示</strong>
+            </div>
+            <div id="chatDemo">
+              <div style="text-align: center; padding: 2rem; color: var(--text-tertiary);">
+                <p style="margin-bottom: 1rem;">在浏览器中体验Day {{ day.id }}的互动Demo</p>
+                <a href="/demo/{{ day.id }}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+                  🚀 打开演示
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Key Concepts -->
+          <div class="sidebar-card">
+            <h3>📌 核心概念</h3>
+            <ul class="key-concepts">
+              {% for concept in day.key_concepts %}
+              <li>{{ concept }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          <!-- Day Info -->
+          <div class="sidebar-card">
+            <h3>📋 章节信息</h3>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; font-size: 0.85rem;">
+              <div>
+                <div style="color: var(--text-tertiary); margin-bottom: 0.25rem;">难度</div>
+                <div class="difficulty-badge">⭐ × {{ day.difficulty }}</div>
+              </div>
+              <div>
+                <div style="color: var(--text-tertiary); margin-bottom: 0.25rem;">状态</div>
+                <div style="color: var(--accent-green);">✓ {{ day.status }}</div>
+              </div>
+              <div style="grid-column: span 2;">
+                <div style="color: var(--text-tertiary); margin-bottom: 0.25rem;">周</div>
+                <div>{{ day.week_name }}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Links -->
+          <div class="sidebar-card">
+            <h3>🔗 快速链接</h3>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+              <a href="/demo/{{ day.id }}" style="font-size: 0.85rem; color: var(--accent-cyan);">🎮 互动演示</a>
+              <a href="#" onclick="location.reload()" style="font-size: 0.85rem; color: var(--text-secondary);">📝 教程文档</a>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-content">
+        <div class="logo" style="justify-content: center;">
+          <div class="logo-icon">🤖</div>
+          <span>Build Your Own AI Agent</span>
+        </div>
+
+        <ul class="footer-links">
+          <li><a href="/">首页</a></li>
+          <li><a href="/#syllabus">课程大纲</a></li>
+          <li><a href="https://github.com" target="_blank">GitHub</a></li>
+        </ul>
+
+        <p class="footer-text">
+          MIT License • 用❤️为开发者构建
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <script src="/static/js/main.js"></script>
+</body>
+</html>

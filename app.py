@@ -1,51 +1,51 @@
 """
-Build Your Own AI Agent - Flask Backend
-========================================
-This Flask application serves the landing page, chapter pages,
-and provides API endpoints for the interactive demos.
+Build Your Own AI Agent - 21天课程 Flask后端
+=============================================
+21天AI Agent开发课程，包含3周内容：
+- 第1周：Python基础 + API基础 + 第一个Agent
+- 第2周：工具Agent、浏览器Agent、编码Agent...
+- 第3周：生产部署、监控、安全、进阶模式
 
-API Endpoints:
-- GET  /              : Landing page
-- GET  /chapter/<id>  : Chapter page
-- GET  /demo/<id>    : Demo page
-- POST /api/chat/<id> : Chat with agent (demo)
+路由结构:
+- GET  /                    : 首页 (21天课程概览)
+- GET  /day/<n>             : 第N天内容页
+- GET  /demo/<n>            : 第N天互动演示
+- POST /api/chat/<n>        : 第N天的聊天API
+- GET  /api/days            : 所有天数的元数据
+- GET  /api/day/<n>         : 第N天的详细内容
+- GET  /static/<path>       : 静态文件
 
-Setup:
-1. Install dependencies: pip install flask openai
-2. Set your OpenAI API key (see below)
-3. Run: python app.py
-4. Open: http://localhost:5001
+运行方式:
+    cd /root/.openclaw/workspace/build-your-own-ai-agent
+    pip install -r requirements.txt
+    python app.py
+    访问: http://localhost:5001
 """
 
 import os
 import json
-import html
 from flask import Flask, render_template, request, jsonify, send_from_directory
 from flask_cors import CORS
 
-# OpenAI SDK - for actual LLM calls
+# OpenAI SDK
 try:
     from openai import OpenAI
     OPENAI_AVAILABLE = True
 except ImportError:
     OPENAI_AVAILABLE = False
-    print("Warning: OpenAI SDK not installed. Demo will return mock responses.")
+    print("Warning: OpenAI SDK not installed. Demo mode active.")
 
 # ============================================
-# Configuration
+# 配置
 # ============================================
 
-# IMPORTANT: Replace with your actual OpenAI API key
-# Get one at: https://platform.openai.com/api-keys
 OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', 'YOUR_API_KEY_HERE')
 
-# Flask app setup
 app = Flask(__name__,
             template_folder='.',
             static_folder='static')
 CORS(app)
 
-# Initialize OpenAI client (if available)
 if OPENAI_AVAILABLE and OPENAI_API_KEY != 'YOUR_API_KEY_HERE':
     client = OpenAI(api_key=OPENAI_API_KEY)
 else:
@@ -53,511 +53,454 @@ else:
     print("Note: Running in demo mode. Set OPENAI_API_KEY for real responses.")
 
 # ============================================
-# Chapter Definitions
+# 21天课程数据
 # ============================================
 
-CHAPTERS = [
+DAYS = [
+    # ============ 第1周：基础铺垫 ============
     {
-        'id': '01',
-        'slug': 'qa-bot',
-        'title': 'Simple Q&A Bot',
-        'subtitle': 'Build your first AI-powered chatbot with OpenAI',
+        'id': 1,
+        'slug': 'python-oop',
+        'title': 'Python面向对象',
+        'theme': 'Agent的数据结构基础',
+        'week': 1,
+        'week_name': '第一周：基础铺垫',
+        'goal': '理解面向对象在AI Agent开发中的核心作用',
         'difficulty': 1,
         'status': 'ready',
-        'description': 'Start here! Learn the fundamentals of building an LLM-powered chatbot. We\'ll make a simple question-answering bot that responds to user queries using OpenAI\'s GPT model.',
-        'key_concepts': [
-            'Calling the OpenAI API',
-            'Formatting messages for chat',
-            'Handling user input and responses',
-            'Basic error handling'
-        ]
+        'description': '从零开始理解Python面向对象编程，学会用class定义Agent，掌握封装、继承、多态在AI代码中的应用。',
+        'key_concepts': ['类与对象', '属性与方法', '继承与多态', 'Agent类设计模式'],
+        'folder': 'DAYS/day-01-python-oop'
     },
     {
-        'id': '02',
+        'id': 2,
+        'slug': 'http-api',
+        'title': 'HTTP与API',
+        'theme': 'Agent与外部世界通信',
+        'week': 1,
+        'week_name': '第一周：基础铺垫',
+        'goal': '理解HTTP协议和RESTful API设计规范',
+        'difficulty': 2,
+        'status': 'ready',
+        'description': '学习HTTP协议、RESTful API规范，用Python requests库调用外部API，为Agent调用工具打下基础。',
+        'key_concepts': ['HTTP协议', 'RESTful API', 'GET/POST请求', 'JSON数据处理'],
+        'folder': 'DAYS/day-02-http-api'
+    },
+    {
+        'id': 3,
+        'slug': 'json-data',
+        'title': 'JSON与数据处理',
+        'theme': 'Agent的思考语言',
+        'week': 1,
+        'week_name': '第一周：基础铺垫',
+        'goal': '掌握JSON数据格式和Python数据处理技巧',
+        'difficulty': 2,
+        'status': 'ready',
+        'description': '深入学习JSON结构、Python字典与列表操作、数据验证与转换。Agent通过JSON格式传递结构化数据。',
+        'key_concepts': ['JSON结构', 'Python数据结构', '数据验证', '异常处理'],
+        'folder': 'DAYS/day-03-json-data'
+    },
+    {
+        'id': 4,
+        'slug': 'qa-bot',
+        'title': '第一个QA Bot',
+        'theme': '用OpenAI API构建问答Agent',
+        'week': 1,
+        'week_name': '第一周：基础铺垫',
+        'goal': '调用OpenAI API构建第一个智能问答Agent',
+        'difficulty': 2,
+        'status': 'ready',
+        'description': '调用OpenAI GPT模型，构建一个可以对话的问答Bot。学会消息格式化、token计算、API响应解析。',
+        'key_concepts': ['OpenAI API', 'Chat Completion', '消息角色', 'Temperature控制'],
+        'folder': 'DAYS/day-04-qa-bot'
+    },
+    {
+        'id': 5,
+        'slug': 'flask-web',
+        'title': 'Flask Web界面',
+        'theme': '给Agent装上界面',
+        'week': 1,
+        'week_name': '第一周：基础铺垫',
+        'goal': '学会用Flask构建Web界面，让Agent可交互',
+        'difficulty': 3,
+        'status': 'ready',
+        'description': '用Flask构建Web服务器，设计API路由，渲染HTML模板，让问答Bot在浏览器中运行。',
+        'key_concepts': ['Flask路由', '模板渲染', 'POST请求', '会话管理'],
+        'folder': 'DAYS/day-05-flask-web'
+    },
+    {
+        'id': 6,
+        'slug': 'first-deployment',
+        'title': '第一次部署',
+        'theme': '让Agent上线服务',
+        'week': 1,
+        'week_name': '第一周：基础铺垫',
+        'goal': '将Flask应用部署到Railway/Render平台',
+        'difficulty': 3,
+        'status': 'ready',
+        'description': '学习Railway/Render平台部署流程，配置环境变量，让你的Agent可以被任何人访问。',
+        'key_concepts': ['Railway部署', '环境变量', '域名配置', '日志查看'],
+        'folder': 'DAYS/day-06-first-deployment'
+    },
+    {
+        'id': 7,
+        'slug': 'deployment-deep',
+        'title': '部署深入：日志与监控',
+        'theme': '让Agent稳定运行',
+        'week': 1,
+        'week_name': '第一周：基础铺垫',
+        'goal': '学会日志记录、性能监控、域名绑定',
+        'difficulty': 3,
+        'status': 'ready',
+        'description': '搭建生产级日志系统，配置Sentry监控，绑定自定义域名，让Agent 7x24稳定运行。',
+        'key_concepts': ['日志系统', 'Sentry监控', 'Nginx反向代理', 'HTTPS配置'],
+        'folder': 'DAYS/day-07-deployment-deep',
+
+    },
+    # ============ 第2周：Agent核心能力 ============
+    {
+        'id': 8,
         'slug': 'tool-agent',
-        'title': 'Tool-Using Agent',
-        'subtitle': 'Give your AI agent superpowers with tools',
-        'difficulty': 2,
-        'status': 'coming-soon',
-        'description': 'Learn how to equip your agent with tools like calculators, search engines, and APIs. The agent will intelligently choose when to use each tool.',
-        'key_concepts': [
-            'Defining tool schemas',
-            'Tool execution loop',
-            'Result parsing and utilization',
-            'Multi-step reasoning'
-        ]
+        'title': '工具Agent',
+        'theme': '给Agent装上手',
+        'week': 2,
+        'week_name': '第二周：Agent核心能力',
+        'goal': '实现ReAct模式，让Agent调用外部工具',
+        'difficulty': 4,
+        'status': 'ready',
+        'description': '实现ReAct（Reasoning + Acting）模式，让Agent能够使用计算器、搜索、代码执行等工具。',
+        'key_concepts': ['ReAct模式', '工具定义', '函数调用', '结果解析'],
+        'folder': 'DAYS/day-08-tool-agent'
     },
     {
-        'id': '03',
+        'id': 9,
         'slug': 'browser-agent',
-        'title': 'Browser Automation Agent',
-        'subtitle': 'Build an agent that browses the web',
-        'difficulty': 3,
-        'status': 'coming-soon',
-        'description': 'Create an agent that can navigate websites, extract information, and interact with web pages just like a human user would.',
-        'key_concepts': [
-            'Web scraping fundamentals',
-            'HTML parsing with BeautifulSoup',
-            'Multi-step navigation',
-            'Information extraction'
-        ]
+        'title': '浏览器Agent',
+        'theme': '让Agent浏览网页',
+        'week': 2,
+        'week_name': '第二周：Agent核心能力',
+        'goal': '构建能自动浏览网页的Agent',
+        'difficulty': 4,
+        'status': 'ready',
+        'description': '用Playwright/Selenium实现浏览器自动化，让Agent能够搜索网页、提取信息、点击按钮。',
+        'key_concepts': ['Playwright', '网页解析', 'BeautifulSoup', '自动导航'],
+        'folder': 'DAYS/day-09-browser-agent'
     },
     {
-        'id': '04',
+        'id': 10,
         'slug': 'coding-agent',
-        'title': 'Coding Agent',
-        'subtitle': 'An AI that writes and executes code',
+        'title': '编码Agent',
+        'theme': '会写代码的AI',
+        'week': 2,
+        'week_name': '第二周：Agent核心能力',
+        'goal': '让Agent生成并执行Python代码',
         'difficulty': 4,
-        'status': 'coming-soon',
-        'description': 'Build an agent that can write, execute, and debug code. Perfect for automating programming tasks and building coding assistants.',
-        'key_concepts': [
-            'Code generation with LLMs',
-            'Sandboxed code execution',
-            'Error handling and retry logic',
-            'Output parsing'
-        ]
+        'status': 'ready',
+        'description': '构建能生成、测试、调试代码的Agent。使用代码沙箱执行LLM生成的Python代码。',
+        'key_concepts': ['代码生成', '沙箱执行', '错误处理', 'REPL循环'],
+        'folder': 'DAYS/day-10-coding-agent'
     },
     {
-        'id': '05',
+        'id': 11,
         'slug': 'research-agent',
-        'title': 'Research Assistant Agent',
-        'subtitle': 'Automate research with AI agents',
-        'difficulty': 2,
-        'status': 'coming-soon',
-        'description': 'Create an agent that searches multiple sources, reads and summarizes content, and presents well-organized research reports.',
-        'key_concepts': [
-            'Multi-source search aggregation',
-            'Content summarization',
-            'Citation and reference formatting',
-            'Research workflow automation'
-        ]
+        'title': '研究Agent',
+        'theme': '自动搜索与总结',
+        'week': 2,
+        'week_name': '第二周：Agent核心能力',
+        'goal': '构建能自动搜索、多源总结的研究助手',
+        'difficulty': 3,
+        'status': 'ready',
+        'description': '结合搜索API和LLM摘要能力，构建自动化研究助手，从多个来源收集并综合信息。',
+        'key_concepts': ['多源搜索', '内容摘要', '引用格式化', '研究报告生成'],
+        'folder': 'DAYS/day-11-research-agent'
     },
     {
-        'id': '06',
+        'id': 12,
         'slug': 'multimodal-agent',
-        'title': 'Multi-Modal Agent',
-        'subtitle': 'Process images, audio, and text together',
-        'difficulty': 3,
-        'status': 'ready',
-        'description': 'Build an agent that can understand and respond to images, audio, and text simultaneously.',
-        'key_concepts': [
-            'Vision API integration',
-            'Audio transcription',
-            'Cross-modal reasoning',
-            'Multi-modal output generation'
-        ]
-    },
-    {
-        'id': '07',
-        'slug': 'memory-agent',
-        'title': 'Memory-Augmented Agent',
-        'subtitle': 'Give your agent long-term memory',
-        'difficulty': 3,
-        'status': 'ready',
-        'description': 'Learn to implement persistent memory systems so your agent can remember past conversations and learn from them.',
-        'key_concepts': [
-            'Vector embeddings',
-            'Semantic search',
-            'Conversation history management',
-            'Memory consolidation'
-        ]
-    },
-    {
-        'id': '08',
-        'slug': 'workflow-agent',
-        'title': 'Workflow Automation Agent',
-        'subtitle': 'Orchestrate complex multi-step tasks',
+        'title': '多模态Agent',
+        'theme': '看图听歌的AI',
+        'week': 2,
+        'week_name': '第二周：Agent核心能力',
+        'goal': '让Agent能处理图像和音频',
         'difficulty': 4,
         'status': 'ready',
-        'description': 'Build agents that can handle complex, multi-step workflows with branching logic and conditional execution.',
-        'key_concepts': [
-            'Workflow definition',
-            'State management',
-            'Conditional branching',
-            'Task orchestration'
-        ]
+        'description': '集成GPT-4V视觉能力和Whisper语音识别，构建能理解图片和音频的多模态Agent。',
+        'key_concepts': ['GPT-4V', 'Whisper', '图像理解', '跨模态推理'],
+        'folder': 'DAYS/day-12-multimodal-agent'
     },
     {
-        'id': '09',
-        'slug': 'conversational-agent',
-        'title': 'Conversational Agent',
-        'subtitle': 'Build engaging AI conversations',
-        'difficulty': 2,
+        'id': 13,
+        'slug': 'memory-agent',
+        'title': '记忆Agent',
+        'theme': '长期记忆的实现',
+        'week': 2,
+        'week_name': '第二周：Agent核心能力',
+        'goal': '实现Agent的长期记忆系统',
+        'difficulty': 4,
         'status': 'ready',
-        'description': 'Create a polished conversational agent with personality, context awareness, and natural dialogue flow.',
-        'key_concepts': [
-            'Context window management',
-            'Conversation flow design',
-            'Personality and tone',
-            'Turn-taking and coherence'
-        ]
+        'description': '使用向量数据库（Chroma）实现语义记忆，让Agent跨会话记住用户偏好和对话历史。',
+        'key_concepts': ['向量嵌入', 'Chroma数据库', '语义搜索', '记忆检索'],
+        'folder': 'DAYS/day-13-memory-agent'
     },
     {
-        'id': '10',
-        'slug': 'autonomous-agent',
-        'title': 'Autonomous Decision Agent',
-        'subtitle': 'Build self-directed AI agents',
+        'id': 14,
+        'slug': 'workflow-agent',
+        'title': '工作流Agent',
+        'theme': '编排复杂任务',
+        'week': 2,
+        'week_name': '第二周：Agent核心能力',
+        'goal': '实现多步骤、可条件分支的工作流编排',
         'difficulty': 5,
         'status': 'ready',
-        'description': 'The ultimate challenge: build an agent that can set goals, make decisions, and take actions autonomously to complete complex tasks.',
-        'key_concepts': [
-            'Goal decomposition',
-            'Decision making frameworks',
-            'Autonomous action execution',
-            'Safety and constraint handling'
-        ]
-    }
+        'description': '用状态机模式实现复杂工作流，支持条件分支、错误恢复、任务并行。',
+        'key_concepts': ['状态机', '任务编排', '条件分支', '错误恢复'],
+        'folder': 'DAYS/day-14-workflow-agent'
+    },
+    # ============ 第3周：生产级部署 ============
+    {
+        'id': 15,
+        'slug': 'conversational-agent',
+        'title': '对话Agent',
+        'theme': '有灵魂的对话',
+        'week': 3,
+        'week_name': '第三周：生产级部署',
+        'goal': '构建有上下文感知和人格的对话Agent',
+        'difficulty': 3,
+        'status': 'ready',
+        'description': '设计对话流程、上下文管理、人格设定，构建有吸引力的对话体验。',
+        'key_concepts': ['对话设计', '上下文管理', '人格与语气', '对话流程'],
+        'folder': 'DAYS/day-15-conversational-agent'
+    },
+    {
+        'id': 16,
+        'slug': 'autonomous-agent',
+        'title': '自主Agent',
+        'theme': '自动驾驶的AI',
+        'week': 3,
+        'week_name': '第三周：生产级部署',
+        'goal': '实现完全自主决策的Agent',
+        'difficulty': 5,
+        'status': 'ready',
+        'description': '实现Goal→Plan→Act→Observe的自主循环，Agent可以自主设定子目标并执行。',
+        'key_concepts': ['自主决策', '目标分解', 'OODA循环', '安全护栏'],
+        'folder': 'DAYS/day-16-autonomous-agent'
+    },
+    {
+        'id': 17,
+        'slug': 'advanced-patterns',
+        'title': '进阶模式',
+        'theme': 'Chain、Tree、Graph',
+        'week': 3,
+        'week_name': '第三周：生产级部署',
+        'goal': '掌握Agent架构的进阶模式',
+        'difficulty': 5,
+        'status': 'ready',
+        'description': '深入LLMAgent的架构模式：Chain-of-Thought、Tree-of-Thought、Graph-of-Thought。',
+        'key_concepts': ['CoT思维链', 'ToT思维树', 'GoG思维图', '架构模式'],
+        'folder': 'DAYS/day-17-advanced-patterns'
+    },
+    {
+        'id': 18,
+        'slug': 'production-deployment',
+        'title': '生产部署',
+        'theme': 'Docker与Kubernetes',
+        'week': 3,
+        'week_name': '第三周：生产级部署',
+        'goal': '用Docker和Kubernetes部署Agent服务',
+        'difficulty': 5,
+        'status': 'ready',
+        'description': 'Docker容器化Agent服务，编写Dockerfile和docker-compose，Kubernetes集群部署。',
+        'key_concepts': ['Docker', 'Kubernetes', '服务容器化', '集群管理'],
+        'folder': 'DAYS/day-18-production-deployment'
+    },
+    {
+        'id': 19,
+        'slug': 'monitoring',
+        'title': '监控与可观测性',
+        'theme': '让Agent可测量',
+        'week': 3,
+        'week_name': '第三周：生产级部署',
+        'goal': '构建完整的监控和可观测性体系',
+        'difficulty': 4,
+        'status': 'ready',
+        'description': '搭建Prometheus + Grafana监控面板，结构化日志收集，链路追踪（Jaeger）。',
+        'key_concepts': ['Prometheus', 'Grafana', '结构化日志', '链路追踪'],
+        'folder': 'DAYS/day-19-monitoring'
+    },
+    {
+        'id': 20,
+        'slug': 'security',
+        'title': '安全与合规',
+        'theme': '保护Agent与用户',
+        'week': 3,
+        'week_name': '第三周：生产级部署',
+        'goal': '实现Agent的安全防护和合规检查',
+        'difficulty': 4,
+        'status': 'ready',
+        'description': '实现输入过滤、输出审核、权限控制、审计日志。保护Agent不被恶意prompt注入攻击。',
+        'key_concepts': ['Prompt注入', '输入过滤', '权限控制', '审计日志'],
+        'folder': 'DAYS/day-20-security'
+    },
+    {
+        'id': 21,
+        'slug': 'capstone',
+        'title': '毕业项目',
+        'theme': '构建你的终极Agent',
+        'week': 3,
+        'week_name': '第三周：生产级部署',
+        'goal': '综合所有技能，构建并部署一个完整的Agent产品',
+        'difficulty': 5,
+        'status': 'ready',
+        'description': '综合21天所学，从需求分析到架构设计，从编码实现到生产部署，完成一个完整的Agent项目。',
+        'key_concepts': ['需求分析', '架构设计', '编码实现', '生产部署'],
+        'folder': 'DAYS/day-21-capstone'
+    },
 ]
 
+# 按周分组
+WEEKS = {
+    1: {'name': '第一周：基础铺垫', 'description': 'Python基础、API调用、Web开发、第一次部署', 'days': []},
+    2: {'name': '第二周：Agent核心能力', 'description': '工具Agent、浏览器Agent、编码Agent、记忆Agent', 'days': []},
+    3: {'name': '第三周：生产级部署', 'description': '对话Agent、自主Agent、Docker部署、监控安全', 'days': []},
+}
+for day in DAYS:
+    WEEKS[day['week']]['days'].append(day)
+
+
 # ============================================
-# Routes - Pages
+# 路由：页面
 # ============================================
 
 @app.route('/')
 def index():
-    """Landing page with all chapter listings"""
-    return render_template('index.html', chapters=CHAPTERS)
+    """首页：21天课程概览"""
+    return render_template('index.html', days=DAYS, weeks=WEEKS)
 
-@app.route('/chapter/<chapter_id>')
-def chapter(chapter_id):
-    """Individual chapter page"""
-    chapter = next((c for c in CHAPTERS if c['id'] == chapter_id), None)
-    if not chapter:
-        return "Chapter not found", 404
 
-    # Dynamically load the actual code.py for this chapter
-    # Directory format is {id}-{slug}, e.g. "01-qa-bot"
-    chapter_dir = f"{chapter['id']}-{chapter['slug']}"
-    code_path = os.path.join('CHAPTERS', chapter_dir, 'code.py')
+@app.route('/day/<int:day_id>')
+def day_page(day_id):
+    """第N天内容页"""
+    day_data = next((d for d in DAYS if d['id'] == day_id), None)
+    if not day_data:
+        return f"Day {day_id} not found", 404
+
+    # 加载当天代码
+    folder = day_data['folder']
+    code_content = ""
+    code_path = os.path.join(folder, 'code.py')
     try:
-        with open(code_path, 'r') as f:
+        with open(code_path, 'r', encoding='utf-8') as f:
             code_content = f.read()
     except FileNotFoundError:
-        code_content = f"# Code file not found: {code_path}"
+        code_content = f"# 代码文件未找到: {code_path}"
 
-    return render_template('chapter.html', chapter=chapter, chapters=CHAPTERS, code_content=code_content)
+    # 加载README
+    readme_content = ""
+    readme_path = os.path.join(folder, 'README.md')
+    try:
+        with open(readme_path, 'r', encoding='utf-8') as f:
+            readme_content = f.read()
+    except FileNotFoundError:
+        readme_content = f"# 内容待补充: {readme_path}"
 
-@app.route('/demo/<demo_id>')
+    # 导航：上一天/下一天
+    prev_day = next((d for d in DAYS if d['id'] == day_id - 1), None)
+    next_day = next((d for d in DAYS if d['id'] == day_id + 1), None)
+
+    return render_template(
+        'day.html',
+        day=day_data,
+        days=DAYS,
+        weeks=WEEKS,
+        code_content=code_content,
+        readme_content=readme_content,
+        prev_day=prev_day,
+        next_day=next_day
+    )
+
+
+@app.route('/demo/<int:demo_id>')
 def demo(demo_id):
-    """Interactive demo page"""
-    # Map demo IDs to chapter folders
-    demo_map = {
-        '1': '01-qa-bot',
-        '01': '01-qa-bot',
-        '2': '02-tool-agent',
-        '02': '02-tool-agent',
-        '3': '03-browser-agent',
-        '03': '03-browser-agent',
-        '4': '04-coding-agent',
-        '04': '04-coding-agent',
-        '5': '05-research-agent',
-        '05': '05-research-agent',
-        '6': '06-multimodal-agent',
-        '06': '06-multimodal-agent',
-        '7': '07-memory-agent',
-        '07': '07-memory-agent',
-        '8': '08-workflow-agent',
-        '08': '08-workflow-agent',
-        '9': '09-conversational-agent',
-        '09': '09-conversational-agent',
-        '10': '10-autonomous-agent',
-    }
-    slug = demo_map.get(demo_id, demo_id)
-    return render_template(f'CHAPTERS/{slug}/demo.html', chapters=CHAPTERS)
+    """第N天的互动演示页"""
+    day_data = next((d for d in DAYS if d['id'] == demo_id), None)
+    if not day_data:
+        return f"Demo {demo_id} not found", 404
 
-# ============================================
-# Routes - API
-# ============================================
-
-@app.route('/api/chapters')
-def get_chapters():
-    """Get all chapters (for dynamic loading)"""
-    return jsonify(CHAPTERS)
-
-# Tool agent responses (Chapter 2)
-TOOL_PROMPTS = {
-    '2': {
-        'system': """You are a helpful assistant with access to tools.
-When you need to perform math, get the date, or analyze text, use the available tools.
-Always try to use a tool if the question requires precise calculation or current information."""
-    }
-}
-
-# Browser agent responses (Chapter 3)
-BROWSER_PROMPTS = {
-    '3': {
-        'system': """You are a browser automation assistant.
-You can search the web and browse pages to find information.
-Be thorough but concise in your findings."""
-    }
-}
-
-# Coding agent responses (Chapter 4)
-CODING_PROMPTS = {
-    '4': {
-        'system': """You are a coding assistant that writes and explains Python code.
-Provide clear, well-commented code with explanations."""
-    }
-}
-
-# Research agent responses (Chapter 5)
-RESEARCH_PROMPTS = {
-    '5': {
-        'system': """You are a research assistant that helps gather and synthesize information.
-Provide well-structured reports with proper citations."""
-    }
-}
-
-def get_agent_system_prompt(agent_id: str) -> str:
-    """Get the system prompt for a specific agent."""
-    prompts = {
-        '1': """You are a helpful AI assistant specializing in explaining 
-                    AI agent concepts. You're friendly, clear, and provide practical examples.
-                    Keep responses concise but informative.""",
-        '2': TOOL_PROMPTS.get('2', {}).get('system', ''),
-        '3': BROWSER_PROMPTS.get('3', {}).get('system', ''),
-        '4': CODING_PROMPTS.get('4', {}).get('system', ''),
-        '5': RESEARCH_PROMPTS.get('5', {}).get('system', ''),
-    }
-    return prompts.get(str(agent_id), prompts['1'])
-
-
-@app.route('/api/chat/<agent_id>', methods=['POST'])
-def chat(agent_id):
-    """
-    Chat endpoint for all agent demos
-    
-    Request body:
-        {"message": "Your question here"}
-    
-    Response:
-        {"response": "AI's response", "error": null}
-        or
-        {"response": null, "error": "Error message"}
-    """
-    data = request.get_json()
-    user_message = data.get('message', '')
-    
-    if not user_message:
-        return jsonify({'response': None, 'error': 'No message provided'})
-    
-    # Route to appropriate agent handler
-    handlers = {
-        '1': chat_with_qa_bot,
-        '2': chat_with_tool_agent,
-        '3': chat_with_browser_agent,
-        '4': chat_with_coding_agent,
-        '5': chat_with_research_agent,
-        '6': chat_with_multimodal_agent,
-        '7': chat_with_memory_agent,
-        '8': chat_with_workflow_agent,
-        '9': chat_with_conversational_agent,
-        '10': chat_with_autonomous_agent,
-    }
-    
-    handler = handlers.get(str(agent_id))
-    if handler:
-        return handler(user_message)
-    
-    return jsonify({'response': None, 'error': f'Unknown agent: {agent_id}'})
-
-
-def chat_with_tool_agent(message):
-    """Tool-using agent (Chapter 2)"""
-    if not client:
-        # Demo responses
-        msg_lower = message.lower()
-        if any(p in msg_lower for p in ['calculate', 'math', '%', '+', '-', '*', '/']):
-            return jsonify({'response': "I can help with calculations! For example, 15% of 2847 = 427.05. Set OPENAI_API_KEY for full functionality.", 'error': None})
-        if any(p in msg_lower for p in ['date', 'today', 'time']):
-            from datetime import datetime
-            now = datetime.now()
-            return jsonify({'response': f"Today's date is {now.strftime('%Y-%m-%d')}. Set OPENAI_API_KEY for full functionality.", 'error': None})
-        return jsonify({'response': "I can use tools like calculator, date checker, and text analyzer! Set OPENAI_API_KEY for full functionality.", 'error': None})
-    
+    demo_html_path = os.path.join(day_data['folder'], 'demo.html')
     try:
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
-                {"role": "system", "content": get_agent_system_prompt('2')},
-                {"role": "user", "content": message}
-            ],
-            max_tokens=500,
-            temperature=0.7
-        )
-        return jsonify({'response': response.choices[0].message.content, 'error': None})
-    except Exception as e:
-        return jsonify({'response': None, 'error': str(e)})
+        with open(demo_html_path, 'r', encoding='utf-8') as f:
+            demo_html = f.read()
+    except FileNotFoundError:
+        demo_html = """
+        <div style="text-align:center;padding:3rem;color:var(--text-secondary);">
+            <h2>🚧 演示页面待补充</h2>
+            <p>Day %d 的互动演示正在开发中...</p>
+        </div>
+        """ % demo_id
 
-
-def chat_with_browser_agent(message):
-    """Browser automation agent (Chapter 3)"""
-    if not client:
-        return jsonify({'response': f"I searched the web for '{message}' and found some results. Set OPENAI_API_KEY for full web search functionality.", 'error': None})
-    
-    try:
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
-                {"role": "system", "content": get_agent_system_prompt('3')},
-                {"role": "user", "content": message}
-            ],
-            max_tokens=500,
-            temperature=0.7
-        )
-        return jsonify({'response': response.choices[0].message.content, 'error': None})
-    except Exception as e:
-        return jsonify({'response': None, 'error': str(e)})
-
-
-def chat_with_coding_agent(message):
-    """Coding agent (Chapter 4)"""
-    if not client:
-        return jsonify({'response': f"I would write code for '{message}'. Set OPENAI_API_KEY for actual code generation and execution.", 'error': None})
-    
-    try:
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
-                {"role": "system", "content": get_agent_system_prompt('4')},
-                {"role": "user", "content": message}
-            ],
-            max_tokens=800,
-            temperature=0.3
-        )
-        return jsonify({'response': response.choices[0].message.content, 'error': None})
-    except Exception as e:
-        return jsonify({'response': None, 'error': str(e)})
-
-
-def chat_with_research_agent(message):
-    """Research assistant agent (Chapter 5)"""
-    if not client:
-        return jsonify({'response': f"Research report on '{message}': Found multiple sources with relevant information. Set OPENAI_API_KEY for full research synthesis.", 'error': None})
-    
-    try:
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
-                {"role": "system", "content": get_agent_system_prompt('5')},
-                {"role": "user", "content": message}
-            ],
-            max_tokens=800,
-            temperature=0.5
-        )
-        return jsonify({'response': response.choices[0].message.content, 'error': None})
-    except Exception as e:
-        return jsonify({'response': None, 'error': str(e)})
+    return render_template(
+        'demo_page.html',
+        day=day_data,
+        demo_html=demo_html
+    )
 
 
 # ============================================
-# Chapter 6: Multi-Modal Agent Handler
+# 路由：API
 # ============================================
 
-@app.route('/api/vision/<agent_id>', methods=['POST'])
-def chat_with_multimodal_agent(agent_id):
-    """Multi-modal agent that processes images (Chapter 6)"""
-    data = request.get_json()
-    image_data = data.get('image', '')
-    question = data.get('question', 'What do you see in this image?')
-    
-    if not image_data:
-        return jsonify({'response': None, 'error': 'No image provided'})
-    
-    if not client:
-        # Demo response
-        return jsonify({
-            'response': f"I would analyze the image and answer: '{question}'. Set OPENAI_API_KEY and use GPT-4V for actual vision capabilities.",
-            'error': None
-        })
-    
+@app.route('/api/days')
+def get_days():
+    """获取所有21天的元数据"""
+    return jsonify({
+        'total': len(DAYS),
+        'weeks': WEEKS,
+        'days': [{k: v for k, v in d.items() if k != 'folder'} for d in DAYS]
+    })
+
+
+@app.route('/api/day/<int:day_id>')
+def get_day(day_id):
+    """获取第N天的详细内容"""
+    day_data = next((d for d in DAYS if d['id'] == day_id), None)
+    if not day_data:
+        return jsonify({'error': f'Day {day_id} not found'}), 404
+
+    folder = day_data['folder']
+    code_content = ""
+    code_path = os.path.join(folder, 'code.py')
     try:
-        response = client.chat.completions.create(
-            model="gpt-4-vision-preview",
-            messages=[
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": question},
-                        {
-                            "type": "image_url",
-                            "image_url": {
-                                "url": f"data:image/jpeg;base64,{image_data}",
-                                "detail": "high"
-                            }
-                        }
-                    ]
-                }
-            ],
-            max_tokens=500,
-            temperature=0.7
-        )
-        return jsonify({'response': response.choices[0].message.content, 'error': None})
-    except Exception as e:
-        return jsonify({'response': None, 'error': str(e)})
+        with open(code_path, 'r', encoding='utf-8') as f:
+            code_content = f.read()
+    except FileNotFoundError:
+        pass
+
+    return jsonify({
+        **day_data,
+        'code_content': code_content
+    })
 
 
-# ============================================
-# Chapter 7: Memory Agent Handler
-# ============================================
-
-# Simple in-memory store for demo
-_memory_store = {}
-
-@app.route('/api/memory/<agent_id>', methods=['POST'])
-def chat_with_memory_agent(agent_id):
-    """Memory-augmented agent (Chapter 7)"""
-    global _memory_store
-    
+@app.route('/api/chat/<int:day_id>', methods=['POST'])
+def chat(day_id):
+    """第N天的聊天API（demo模式，无需API key）"""
     data = request.get_json()
     message = data.get('message', '')
-    memory = data.get('memory', [])
-    
+
     if not message:
         return jsonify({'response': None, 'error': 'No message provided'})
-    
-    # Simple demo: remember user preferences
-    msg_lower = message.lower()
-    
-    # Check if user is providing info to remember
-    if 'name is' in msg_lower or 'i am' in msg_lower or "i'm" in msg_lower:
-        # Extract and store the name
-        words = message.split()
-        for i, w in enumerate(words):
-            if w.lower() in ['name', 'is', 'am', "i'm", 'i']:
-                if i + 1 < len(words):
-                    potential_name = words[i + 1].rstrip('.,!')
-                    if potential_name and len(potential_name) > 1:
-                        _memory_store['name'] = potential_name
-                        return jsonify({
-                            'response': f"Got it! I'll remember that your name is {potential_name}. What else would you like to talk about?",
-                            'error': None,
-                            'newMemory': f"User name: {potential_name}"
-                        })
-    
-    # Check if user is asking about remembered info
-    if 'name' in msg_lower and ('what' in msg_lower or 'my' in msg_lower):
-        stored_name = _memory_store.get('name')
-        if stored_name:
-            return jsonify({
-                'response': f"Your name is {stored_name}! I remembered from earlier in our conversation.",
-                'error': None
-            })
-    
-    # Default response with memory context
+
     if not client:
         return jsonify({
-            'response': f"I've stored {len(memory)} messages in memory. Ask me questions that reference earlier parts of our conversation!",
+            'response': get_demo_response(day_id, message),
             'error': None
         })
-    
+
     try:
-        # Build context with memory
-        context = "\n".join([f"Memory: {m}" for m in memory[-5:]])
         response = client.chat.completions.create(
             model="gpt-3.5-turbo",
             messages=[
-                {"role": "system", "content": f"You are a helpful AI with memory. Prior context:\n{context}"},
+                {"role": "system", "content": get_system_prompt(day_id)},
                 {"role": "user", "content": message}
             ],
             max_tokens=500,
@@ -571,317 +514,100 @@ def chat_with_memory_agent(agent_id):
         return jsonify({'response': None, 'error': str(e)})
 
 
-# ============================================
-# Chapter 8: Workflow Agent Handler
-# ============================================
-
-@app.route('/api/workflow/<agent_id>', methods=['POST'])
-def chat_with_workflow_agent(agent_id):
-    """Workflow automation agent (Chapter 8)"""
-    data = request.get_json()
-    task = data.get('task', '')
-    step = data.get('step', 1)
-    
-    if not task:
-        return jsonify({'response': None, 'error': 'No task provided'})
-    
-    # Demo workflow step responses
-    step_responses = {
-        1: f"📋 Planning: Breaking down '{task[:50]}...' into actionable steps...",
-        2: f"🔍 Researching: Gathering information for the task...",
-        3: f"⚙️ Processing: Analyzing and synthesizing findings...",
-        4: f"📝 Compiling: Creating structured output...",
-        5: f"✅ Delivering: Finalizing and presenting results...",
+def get_system_prompt(day_id):
+    """根据Day返回对应的system prompt"""
+    prompts = {
+        1: "你是一位Python面向对象编程专家，用简洁有趣的方式解释类、对象、继承等概念。",
+        2: "你是一位Web技术专家，精通HTTP协议和RESTful API设计。",
+        3: "你是一位数据处理专家，擅长JSON和数据结构。",
+        4: "你是一位AI助手，用OpenAI API构建的问答机器人。",
+        5: "你是一位全栈工程师，擅长Flask Web开发。",
+        6: "你是一位DevOps工程师，精通云端部署。",
+        7: "你是一位SRE专家，精通日志和监控。",
+        8: "你是一位Agent开发专家，精通ReAct模式和工具调用。",
     }
-    
-    output = step_responses.get(step, f"Executing step {step}...")
-    
-    if not client:
-        return jsonify({'response': output, 'error': None})
-    
-    try:
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
-                {"role": "system", "content": "You are a workflow automation assistant. Execute the given step and describe the result."},
-                {"role": "user", "content": f"Task: {task}\nStep: {step}\n{output}"}
-            ],
-            max_tokens=300,
-            temperature=0.5
-        )
-        return jsonify({'response': response.choices[0].message.content, 'error': None})
-    except Exception as e:
-        return jsonify({'response': output, 'error': None})
+    return prompts.get(day_id, "你是一位AI Agent开发专家。请简洁友好地回答用户的问题。")
 
 
-# ============================================
-# Chapter 9: Conversational Agent Handler
-# ============================================
-
-@app.route('/api/conversation/<agent_id>', methods=['POST'])
-def chat_with_conversational_agent(agent_id):
-    """Conversational agent with context management (Chapter 9)"""
-    data = request.get_json()
-    message = data.get('message', '')
-    history = data.get('history', [])
-    
-    if not message:
-        return jsonify({'response': None, 'error': 'No message provided'})
-    
+def get_demo_response(day_id, message):
+    """Demo模式下的预设回复"""
     msg_lower = message.lower()
-    
-    # Handle special commands
-    if msg_lower in ['clear', 'reset', '/clear']:
-        return jsonify({'response': "Conversation cleared! Ready for a fresh start. How can I help you?", 'error': None})
-    
-    if not client:
-        # Demo responses
-        if 'hello' in msg_lower or 'hi' in msg_lower:
-            return jsonify({'response': "Hello! Great to chat with you. What would you like to discuss?", 'error': None})
-        if 'how are you' in msg_lower:
-            return jsonify({'response': "I'm doing well, thanks for asking! I'm here to help you with anything you need.", 'error': None})
-        if 'thank' in msg_lower:
-            return jsonify({'response': "You're welcome! Is there anything else I can help you with?", 'error': None})
-        return jsonify({
-            'response': f"I understand you're saying: '{message}'. In a full implementation with OPENAI_API_KEY, I'd maintain context across our entire conversation!",
-            'error': None
-        })
-    
-    try:
-        # Build messages with history
-        messages = [
-            {"role": "system", "content": "You are a helpful conversational AI assistant. Maintain context across the conversation."}
-        ]
-        
-        # Add history (last 10 messages)
-        for h in history[-10:]:
-            messages.append(h)
-        
-        messages.append({"role": "user", "content": message})
-        
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=messages,
-            max_tokens=500,
-            temperature=0.7
-        )
-        return jsonify({'response': response.choices[0].message.content, 'error': None})
-    except Exception as e:
-        return jsonify({'response': None, 'error': str(e)})
+
+    demos = {
+        1: {
+            'intro': "🐍 我是Python OOP问答助手！",
+            'class': "类（Class）是面向对象的核心——它是对一类事物的抽象描述。比如`class Dog`描述所有狗的特征。",
+            'inherit': "继承让子类获得父类的属性和方法，比如`class GuideDog(Dog)`继承Dog并添加导航能力。",
+            'agent': "在AI Agent中，每个Agent就是一个class实例，有自己的状态（memory）、能力（tools）和行为（act）！",
+        },
+        4: {
+            'intro': "🤖 QA Bot demo模式 — 设置OPENAI_API_KEY获得真实回复",
+            'agent': "AI Agent是一个能感知环境、做出决策、执行动作的系统。它不只是回答问题，而是真正做事。",
+            'api': "OpenAI Chat API发送消息列表，返回助手的回复。核心是next-token prediction（下一个token预测）。",
+        },
+        8: {
+            'intro': "🔧 工具Agent demo — 调用工具而非只是说话",
+            'react': "ReAct = Reasoning + Acting。Agent先思考，再用工具行动，观察结果后继续循环。",
+            'tool': "工具需要定义schema：name（工具名）、description（用途）、parameters（参数）。",
+        },
+    }
+
+    day_demo = demos.get(day_id, {})
+    for key, val in day_demo.items():
+        if key in msg_lower or any(k in msg_lower for k in ['what', 'how', 'why']):
+            return val
+
+    if 'hello' in msg_lower or 'hi' in msg_lower:
+        return day_demo.get('intro', f"你好！我是Day {day_id}的Demo助手。有什么可以帮你？")
+
+    return f"[Day {day_id} Demo] 收到: {message}。这是demo模式的回复。设置OPENAI_API_KEY环境变量可获得真实AI能力。"
 
 
 # ============================================
-# Chapter 10: Autonomous Agent Handler
-# ============================================
-
-@app.route('/api/autonomous/<agent_id>', methods=['POST'])
-def chat_with_autonomous_agent(agent_id):
-    """Autonomous decision agent (Chapter 10)"""
-    data = request.get_json()
-    task = data.get('task', '')
-    
-    if not task:
-        return jsonify({'response': None, 'error': 'No task provided'})
-    
-    if not client:
-        # Demo autonomous response
-        return jsonify({
-            'response': f"🤔 Thinking about: {task}\n\n📋 Breaking down into steps...\n\n⚡ Step 1: Analyzing requirements\n⚡ Step 2: Planning approach\n⚡ Step 3: Executing...\n\n✅ Goal achieved! (Demo mode - set OPENAI_API_KEY for real autonomous execution)",
-            'error': None
-        })
-    
-    try:
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[
-                {"role": "system", "content": "You are an autonomous AI agent. Break down the task into steps and describe your execution."},
-                {"role": "user", "content": f"Task: {task}\n\nBreak this task into specific steps and describe how you would execute them autonomously."}
-            ],
-            max_tokens=500,
-            temperature=0.7
-        )
-        return jsonify({'response': response.choices[0].message.content, 'error': None})
-    except Exception as e:
-        return jsonify({'response': None, 'error': str(e)})
-
-
-# ============================================
-# QA Bot Handler (for /api/chat/1)
-# ============================================
-
-def chat_with_qa_bot(message):
-    """
-    Simple Q&A Bot using OpenAI API
-    
-    This is a basic implementation that:
-    1. Takes a user message
-    2. Sends it to OpenAI's chat API
-    3. Returns the assistant's response
-    
-    In production, you'd want to add:
-    - Conversation history
-    - Error handling retries
-    - Rate limiting
-    - Content filtering
-    """
-    # If no API key configured, return a helpful demo response
-    if not client:
-        return jsonify({
-            'response': get_demo_response(message),
-            'error': None
-        })
-    
-    try:
-        # Call OpenAI API
-        response = client.chat.completions.create(
-            model="gpt-3.5-turbo",  # Use "gpt-4" for better responses
-            messages=[
-                {
-                    "role": "system",
-                    "content": """You are a helpful AI assistant specializing in explaining 
-                    AI agent concepts. You're friendly, clear, and provide practical examples.
-                    Keep responses concise but informative."""
-                },
-                {
-                    "role": "user",
-                    "content": message
-                }
-            ],
-            max_tokens=500,
-            temperature=0.7
-        )
-        
-        # Extract and return the response
-        assistant_message = response.choices[0].message.content
-        return jsonify({'response': assistant_message, 'error': None})
-    
-    except Exception as e:
-        return jsonify({'response': None, 'error': str(e)})
-
-def get_demo_response(message):
-    """
-    Demo responses when no API key is configured
-    These show what the bot would say if properly configured
-    """
-    message_lower = message.lower()
-    
-    # Simple pattern matching for demo
-    if 'hello' in message_lower or 'hi' in message_lower:
-        return "Hello! 👋 Great to meet you! I'm a Q&A bot built with OpenAI. Ask me anything about AI agents, and I'll do my best to help!"
-    
-    if 'what' in message_lower and 'agent' in message_lower:
-        return """An AI agent is a system that can:
-        
-1. **Perceive** - Gather information from its environment
-2. **Think** - Process information and make decisions  
-3. **Act** - Take actions to achieve goals
-
-Think of it like a digital assistant that can not just answer questions, but actually do things for you - like searching the web, writing code, or booking appointments.
-
-This tutorial will teach you how to build 10 different types of AI agents, from simple chatbots to autonomous decision-makers! 🚀"""
-    
-    if 'how' in message_lower and ('work' in message_lower or 'build' in message_lower):
-        return """Great question! Building an AI agent typically involves:
-
-1. **Choose an LLM** - Like GPT-4, Claude, or open-source models
-2. **Define the interface** - How users interact with the agent
-3. **Add tools (optional)** - Give the agent abilities like web search
-4. **Handle responses** - Process and display the agent's outputs
-
-In Chapter 1, we'll start with the simplest possible agent - just a basic chat interface that calls the OpenAI API. Then we'll progressively add complexity!
-
-Want me to explain any specific part in more detail?"""
-    
-    if 'openai' in message_lower or 'api' in message_lower:
-        return """OpenAI provides powerful language models through their API. To use it:
-
-1. Get an API key from https://platform.openai.com/api-keys
-2. Install the SDK: `pip install openai`
-3. Make API calls with your key
-
-The basic pattern is:
-```python
-from openai import OpenAI
-client = OpenAI(api_key="your-key")
-response = client.chat.completions.create(
-    model="gpt-3.5-turbo",
-    messages=[{"role": "user", "content": "Hello!"}]
-)
-```
-
-The API is pay-per-use and very affordable for most projects. Chapter 1 covers this in detail!"""
-    
-    if '?' in message:
-        return f"""That's a thoughtful question! 🤔
-
-To give you a accurate answer, I'd need a real OpenAI API key configured. But here's what I can tell you:
-
-In a production Q&A bot, you'd typically:
-1. **Send** your question to the OpenAI API
-2. **Include** relevant context or conversation history
-3. **Receive** a contextual response from the AI
-4. **Display** it beautifully in the chat interface
-
-Head over to **Chapter 1** to see the full working code with comments explaining every step!"""
-    
-    return """Interesting! While I don't have a real AI model configured in this demo, I can tell you that in production, your message would be sent to OpenAI's API and I'd generate a contextual response based on the conversation.
-
-To see a fully working demo, you'll need to:
-1. Get an OpenAI API key
-2. Set it in the `OPENAI_API_KEY` environment variable
-3. Restart the Flask server
-
-Or check out Chapter 1 for the complete tutorial with working code! 🤖"""
-
-# ============================================
-# Routes - Static Files
+# 路由：静态文件
 # ============================================
 
 @app.route('/static/<path:filename>')
 def serve_static(filename):
-    """Serve static files (CSS, JS, images)"""
+    """静态文件服务"""
     return send_from_directory('static', filename)
 
-@app.route('/CHAPTERS/<path:filename>')
-def serve_chapter_file(filename):
-    """Serve chapter-specific files"""
-    return send_from_directory('CHAPTERS', filename)
+
+@app.route('/DAYS/<path:filename>')
+def serve_day_file(filename):
+    """Days目录下的文件访问"""
+    return send_from_directory('DAYS', filename)
+
 
 # ============================================
-# Error Handlers
+# 错误处理
 # ============================================
 
 @app.errorhandler(404)
 def not_found(e):
-    """Handle 404 errors"""
-    return render_template('index.html', chapters=CHAPTERS), 404
+    return render_template('index.html', days=DAYS, weeks=WEEKS), 404
+
 
 @app.errorhandler(500)
 def server_error(e):
-    """Handle 500 errors"""
     return jsonify({'error': 'Internal server error'}), 500
 
+
 # ============================================
-# Main Entry Point
+# 启动入口
 # ============================================
 
 if __name__ == '__main__':
     print("""
-╔═══════════════════════════════════════════════════════════╗
-║                                                           ║
-║     🤖 Build Your Own AI Agent                             ║
-║                                                           ║
-║     Server running at: http://localhost:5001              ║
-║                                                           ║
-║     Press Ctrl+C to stop                                  ║
-║                                                           ║
-╚═══════════════════════════════════════════════════════════╝
+╔═══════════════════════════════════════════════════════════════╗
+║                                                               ║
+║   🤖 Build Your Own AI Agent - 21天课程                       ║
+║                                                               ║
+║   🌐 服务器运行: http://localhost:5001                        ║
+║   📅 课程周期: 3周 (第1周→第2周→第3周)                         ║
+║                                                               ║
+║   Ctrl+C 停止服务器                                           ║
+║                                                               ║
+╚═══════════════════════════════════════════════════════════════╝
     """)
-    
-    # Run the Flask development server
-    # In production, use gunicorn or similar
-    app.run(
-        host='0.0.0.0',
-        port=5001,
-        debug=True  # Set to False in production
-    )
+    app.run(host='0.0.0.0', port=5001, debug=True)

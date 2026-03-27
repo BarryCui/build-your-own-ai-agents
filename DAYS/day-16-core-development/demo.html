@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 16 - 核心功能开发 | AI Agent 21天修炼</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        h1 {
+            font-size: 2.2em;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { color: #94a3b8; font-size: 1.1em; }
+        .progress-bar {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 3px;
+            margin: 20px auto;
+            max-width: 400px;
+        }
+        .progress-fill {
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            height: 20px;
+            border-radius: 20px;
+            width: 76%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .section {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin: 20px 0;
+        }
+        .section h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .code-block {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+        .code-block .keyword { color: #ff7b72; }
+        .code-block .string { color: #a5d6ff; }
+        .code-block .function { color: #d2a8ff; }
+        .code-block .comment { color: #8b949e; }
+        .architecture-diagram {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+        .flow-step {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin: 8px;
+            min-width: 120px;
+        }
+        .flow-arrow {
+            color: #00d4ff;
+            font-size: 1.5em;
+            margin: 0 5px;
+        }
+        .tdd-cycles {
+            display: flex;
+            gap: 15px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        .tdd-cycle {
+            flex: 1;
+            min-width: 100px;
+            text-align: center;
+            padding: 15px;
+            border-radius: 8px;
+        }
+        .tdd-cycle.red { background: rgba(248, 81, 73, 0.2); border: 2px solid #f85149; }
+        .tdd-cycle.green { background: rgba(63, 185, 80, 0.2); border: 2px solid #3fb950; }
+        .tdd-cycle.refactor { background: rgba(210, 168, 255, 0.2); border: 2px solid #d2a8ff; }
+        .git-log {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: monospace;
+            margin: 10px 0;
+        }
+        .git-commit {
+            padding: 8px 0;
+            border-left: 3px solid #00d4ff;
+            margin-left: 10px;
+            padding-left: 15px;
+        }
+        .git-commit .hash { color: #7c3aed; }
+        .git-commit .msg { color: #c9d1d9; }
+        .git-commit .type { color: #58a6ff; }
+        .checklist {
+            list-style: none;
+        }
+        .checklist li {
+            padding: 10px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .checklist li::before {
+            content: '☐';
+            font-size: 1.2em;
+        }
+        .checklist li.checked::before {
+            content: '☑';
+            color: #3fb950;
+        }
+        .tip-box {
+            background: rgba(255, 193, 7, 0.1);
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 0 8px 8px 0;
+        }
+        .tip-box strong { color: #ffc107; }
+        footer {
+            text-align: center;
+            margin-top: 30px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🔧 Day 16: 核心功能实现</h1>
+            <p class="subtitle">Week 3 - Production & Launch</p>
+            <div class="progress-bar">
+                <div class="progress-fill">Day 16/21 (76%)</div>
+            </div>
+        </header>
+        
+        <div class="section">
+            <h2>🏗️ 核心架构示例（RAG 系统）</h2>
+            <div class="architecture-diagram">
+                <div class="flow-step">📝 用户输入</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">🧠 NLU 解析</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">📚 RAG 检索</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">🤖 LLM 生成</div>
+                <span class="flow-arrow">→</span>
+                <div class="flow-step">💬 回复</div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🧪 TDD 开发流程</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px;">Test-Driven Development（测试驱动开发）</p>
+            <div class="tdd-cycles">
+                <div class="tdd-cycle red">
+                    <div style="font-size: 2em;">🔴</div>
+                    <div style="font-weight: bold;">RED</div>
+                    <div style="font-size: 0.85em; color: #94a3b8;">先写失败的测试</div>
+                </div>
+                <div class="tdd-cycle green">
+                    <div style="font-size: 2em;">🟢</div>
+                    <div style="font-weight: bold;">GREEN</div>
+                    <div style="font-size: 0.85em; color: #94a3b8;">写最少的代码通过</div>
+                </div>
+                <div class="tdd-cycle refactor">
+                    <div style="font-size: 2em;">🔵</div>
+                    <div style="font-weight: bold;">REFACTOR</div>
+                    <div style="font-size: 0.85em; color: #94a3b8;">重构优化代码</div>
+                </div>
+            </div>
+            
+            <div class="code-block">
+<span class="comment"># 测试用例示例</span>
+<span class="keyword">def</span> <span class="function">test_knowledge_base_search</span>():
+    kb = <span class="function">KnowledgeBase</span>()
+    kb.<span class="function">add_document</span>(<span class="string">"Python 是一种编程语言"</span>)
+    
+    results = kb.<span class="function">search</span>(<span class="string">"Python"</span>)
+    
+    <span class="keyword">assert</span> len(results) == <span class="string">1</span>
+    <span class="keyword">assert</span> <span class="string">"Python"</span> <span class="keyword">in</span> results[<span class="string">0</span>].content
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>🔄 Git Commit 规范</h2>
+            <p style="color: #94a3b8; margin-bottom: 15px;">使用 Conventional Commits 格式</p>
+            <div class="code-block">
+<span class="keyword">&lt;type&gt;</span>(<span class="keyword">&lt;scope&gt;</span>): <span class="keyword">&lt;subject&gt;</span>
+
+<span class="comment"># 示例</span>
+<span class="type">feat</span>(<span class="type">dialogue</span>): <span class="msg">添加多轮对话记忆功能</span>
+<span class="type">fix</span>(<span class="type">rag</span>): <span class="msg">修复向量检索分数计算错误</span>
+<span class="type">docs</span>(<span class="type">readme</span>): <span class="msg">更新 API 文档</span>
+            </div>
+            
+            <div class="git-log">
+                <div class="git-commit">
+                    <span class="hash">a1b2c3d</span> <span class="type">feat</span>(<span class="type">kb</span>): <span class="msg">实现知识库文档添加和检索</span>
+                </div>
+                <div class="git-commit">
+                    <span class="hash">e4f5g6h</span> <span class="type">feat</span>(<span class="type">dialogue</span>): <span class="msg">添加对话上下文管理</span>
+                </div>
+                <div class="git-commit">
+                    <span class="hash">i7j8k9l</span> <span class="type">test</span>(<span class="type">rag</span>): <span class="msg">添加 RAG 系统测试用例</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>📋 今日开发清单</h2>
+            <ul class="checklist">
+                <li>定义核心数据模型（Document, Message, Task）</li>
+                <li>实现第一个核心服务（KnowledgeBase 或类似）</li>
+                <li>编写对应的测试用例</li>
+                <li>Git 初始化并提交第一个 commit</li>
+                <li>更新 requirements.txt</li>
+            </ul>
+            
+            <div class="tip-box">
+                <strong>💡 提示:</strong> 如果你选择了项目1（智能客服），今天应该完成 KnowledgeBase 模块；
+                如果是项目5（Multi-Agent），应该完成 BaseAgent 类。专注于一个模块，比分散精力做多个模块更好！
+            </div>
+        </div>
+        
+        <footer>
+            <p>💪 Day 16 完成！明天我们将学习如何整合各个模块</p>
+            <p style="margin-top: 10px;">课程进度：████████████████████████████░░░░░░░░ 76%</p>
+        </footer>
+    </div>
+</body>
+</html>

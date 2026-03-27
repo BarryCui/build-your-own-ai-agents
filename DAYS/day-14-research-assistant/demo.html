@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 14: Research Assistant - 研究助手演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #00d9ff;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+        
+        .panel {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .panel-title {
+            color: #00d9ff;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        /* 系统架构图 */
+        .architecture {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 20px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+        }
+        
+        .arch-layer {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .arch-box {
+            padding: 15px 25px;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 140px;
+        }
+        
+        .arch-box.tool-agent {
+            background: linear-gradient(135deg, rgba(255,107,107,0.2), rgba(255,107,107,0.1));
+            border: 1px solid rgba(255,107,107,0.5);
+        }
+        
+        .arch-box.browser-agent {
+            background: linear-gradient(135deg, rgba(0,217,255,0.2), rgba(0,217,255,0.1));
+            border: 1px solid rgba(0,217,255,0.5);
+        }
+        
+        .arch-box.memory-agent {
+            background: linear-gradient(135deg, rgba(72,219,251,0.2), rgba(72,219,251,0.1));
+            border: 1px solid rgba(72,219,251,0.5);
+        }
+        
+        .arch-box.input {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+        
+        .arch-box.output {
+            background: rgba(254,202,87,0.2);
+            border: 1px solid rgba(254,202,87,0.5);
+        }
+        
+        .arch-label {
+            font-size: 0.75em;
+            color: #888;
+            margin-bottom: 5px;
+        }
+        
+        .arch-title {
+            font-weight: 600;
+        }
+        
+        .arch-arrow {
+            color: #666;
+            font-size: 1.5em;
+        }
+        
+        /* 流程步骤 */
+        .flow-steps {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 0;
+            overflow-x: auto;
+            gap: 10px;
+        }
+        
+        .flow-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 100px;
+            flex: 1;
+        }
+        
+        .step-circle {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3em;
+            margin-bottom: 8px;
+            background: rgba(255,255,255,0.1);
+            border: 2px solid #444;
+            transition: all 0.3s;
+        }
+        
+        .flow-step.active .step-circle {
+            background: rgba(0,217,255,0.2);
+            border-color: #00d9ff;
+            animation: pulse 1.5s infinite;
+        }
+        
+        .flow-step.completed .step-circle {
+            background: rgba(72,219,251,0.2);
+            border-color: #48dbfb;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0,217,255,0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(0,217,255,0); }
+        }
+        
+        .step-label {
+            font-size: 0.8em;
+            color: #888;
+            text-align: center;
+        }
+        
+        .flow-step.active .step-label {
+            color: #00d9ff;
+        }
+        
+        /* 研究区域 */
+        .research-input {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        input[type="text"] {
+            flex: 1;
+            padding: 14px 18px;
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            font-size: 1em;
+        }
+        
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #00d9ff;
+        }
+        
+        button {
+            padding: 14px 24px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button.primary {
+            background: linear-gradient(135deg, #00d9ff 0%, #0099cc 100%);
+            color: #fff;
+        }
+        
+        button.secondary {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+        }
+        
+        button.primary:hover {
+            box-shadow: 0 5px 20px rgba(0,217,255,0.4);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        /* 进度显示 */
+        .progress-area {
+            margin: 15px 0;
+            padding: 15px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            display: none;
+        }
+        
+        .progress-area.active {
+            display: block;
+        }
+        
+        .progress-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d9ff, #48dbfb);
+            border-radius: 4px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+        
+        .progress-text {
+            font-size: 0.85em;
+            color: #888;
+        }
+        
+        /* 文章列表 */
+        .article-list {
+            margin-top: 15px;
+        }
+        
+        .article-item {
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            margin: 8px 0;
+            border-left: 3px solid #00d9ff;
+            transition: all 0.3s;
+        }
+        
+        .article-item.loading {
+            opacity: 0.5;
+            border-left-color: #feca57;
+        }
+        
+        .article-item.loaded {
+            border-left-color: #48dbfb;
+        }
+        
+        .article-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .article-meta {
+            font-size: 0.8em;
+            color: #888;
+            margin-bottom: 8px;
+        }
+        
+        .article-summary {
+            font-size: 0.9em;
+            color: #ccc;
+        }
+        
+        /* 研究报告 */
+        .report-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(254,202,87,0.1);
+            border: 1px solid rgba(254,202,87,0.3);
+            border-radius: 12px;
+            display: none;
+        }
+        
+        .report-section.active {
+            display: block;
+        }
+        
+        .report-title {
+            color: #feca57;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .report-content {
+            font-size: 0.95em;
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+        
+        .report-section-item {
+            margin: 15px 0;
+            padding: 12px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+        
+        .report-section-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #48dbfb;
+        }
+        
+        /* 问答区域 */
+        .qa-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(72,219,251,0.1);
+            border: 1px solid rgba(72,219,251,0.3);
+            border-radius: 12px;
+            display: none;
+        }
+        
+        .qa-section.active {
+            display: block;
+        }
+        
+        .qa-item {
+            margin: 10px 0;
+            padding: 12px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+        
+        .qa-question {
+            color: #00d9ff;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        .qa-answer {
+            color: #ccc;
+            font-size: 0.9em;
+            line-height: 1.6;
+        }
+        
+        .qa-input-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        /* 统计信息 */
+        .stats-row {
+            display: flex;
+            gap: 15px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            flex: 1;
+            min-width: 100px;
+            padding: 15px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #00d9ff;
+        }
+        
+        .stat-label {
+            font-size: 0.75em;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        /* 日志 */
+        .log-area {
+            background: rgba(0,0,0,0.3);
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 200px;
+            overflow-y: auto;
+            font-family: monospace;
+            font-size: 0.8em;
+            margin-top: 15px;
+        }
+        
+        .log-entry {
+            padding: 4px 0;
+            color: #888;
+        }
+        
+        .log-entry.info { color: #00d9ff; }
+        .log-entry.success { color: #48dbfb; }
+        .log-entry.warning { color: #feca57; }
+        .log-entry.error { color: #ff6b6b; }
+        
+        /* 标签 */
+        .tag {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            margin: 2px;
+        }
+        
+        .tag.search { background: rgba(255,107,107,0.2); color: #ff6b6b; }
+        .tag.fetch { background: rgba(0,217,255,0.2); color: #00d9ff; }
+        .tag.store { background: rgba(72,219,251,0.2); color: #48dbfb; }
+        .tag.synthesize { background: rgba(254,202,87,0.2); color: #feca57; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏆 Research Assistant — 研究助手演示</h1>
+        <p class="subtitle">组合 Browser Agent + Memory Agent + Tool Agent 的智能研究系统</p>
+        
+        <!-- 系统架构 -->
+        <div class="panel">
+            <div class="panel-title">🏗️ 系统架构</div>
+            <div class="architecture">
+                <div class="arch-layer">
+                    <div class="arch-box input">
+                        <div class="arch-label">输入</div>
+                        <div class="arch-title">📝 研究主题</div>
+                    </div>
+                </div>
+                
+                <div class="arch-layer">
+                    <span class="arch-arrow">↓</span>
+                </div>
+                
+                <div class="arch-layer">
+                    <div class="arch-box tool-agent">
+                        <div class="arch-label">编排层</div>
+                        <div class="arch-title">🔧 Tool Agent</div>
+                    </div>
+                </div>
+                
+                <div class="arch-layer">
+                    <span class="arch-arrow">↓</span>
+                </div>
+                
+                <div class="arch-layer">
+                    <div class="arch-box browser-agent">
+                        <div class="arch-label">执行层</div>
+                        <div class="arch-title">🌐 BrowserAgent</div>
+                        <div style="font-size:0.75em;color:#888">搜索 + 抓取</div>
+                    </div>
+                    <span class="arch-arrow">+</span>
+                    <div class="arch-box memory-agent">
+                        <div class="arch-label">执行层</div>
+                        <div class="arch-title">🧠 MemoryAgent</div>
+                        <div style="font-size:0.75em;color:#888">存储 + RAG</div>
+                    </div>
+                </div>
+                
+                <div class="arch-layer">
+                    <span class="arch-arrow">↓</span>
+                </div>
+                
+                <div class="arch-layer">
+                    <div class="arch-box output">
+                        <div class="arch-label">输出</div>
+                        <div class="arch-title">📊 研究报告</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 研究流程 -->
+        <div class="panel">
+            <div class="panel-title">⚙️ 研究流程</div>
+            <div class="flow-steps">
+                <div class="flow-step" id="flow-0">
+                    <div class="step-circle">📝</div>
+                    <div class="step-label">输入主题</div>
+                </div>
+                <div class="flow-step" id="flow-1">
+                    <div class="step-circle">🔍</div>
+                    <div class="step-label">搜索资料</div>
+                </div>
+                <div class="flow-step" id="flow-2">
+                    <div class="step-circle">📄</div>
+                    <div class="step-label">抓取内容</div>
+                </div>
+                <div class="flow-step" id="flow-3">
+                    <div class="step-circle">💾</div>
+                    <div class="step-label">存储记忆</div>
+                </div>
+                <div class="flow-step" id="flow-4">
+                    <div class="step-circle">📊</div>
+                    <div class="step-label">生成报告</div>
+                </div>
+                <div class="flow-step" id="flow-5">
+                    <div class="step-circle">✅</div>
+                    <div class="step-label">完成</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 研究输入 -->
+        <div class="panel">
+            <div class="panel-title">🔬 开始研究</div>
+            <div class="research-input">
+                <input type="text" id="topicInput" placeholder="输入研究主题，例如：AI Agent的发展趋势" onkeypress="handleEnter(event)">
+                <button class="primary" onclick="startResearch()">🚀 研究</button>
+                <button class="secondary" onclick="resetAll()">🔄 重置</button>
+            </div>
+            
+            <div class="progress-area" id="progressArea">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <div class="progress-text" id="progressText">准备中...</div>
+            </div>
+            
+            <div class="article-list" id="articleList"></div>
+        </div>
+        
+        <!-- 研究报告 -->
+        <div class="report-section" id="reportSection">
+            <div class="report-title">📊 研究报告</div>
+            <div class="report-content" id="reportContent"></div>
+        </div>
+        
+        <!-- 问答 -->
+        <div class="qa-section" id="qaSection">
+            <div class="panel-title">💬 RAG问答</div>
+            <div class="qa-list" id="qaList"></div>
+            <div class="qa-input-row">
+                <input type="text" id="qaInput" placeholder="基于研究资料提问..." onkeypress="handleQAEnter(event)">
+                <button class="primary" onclick="askQuestion()">❓ 提问</button>
+            </div>
+        </div>
+        
+        <!-- 统计 -->
+        <div class="panel">
+            <div class="panel-title">📈 统计信息</div>
+            <div class="stats-row">
+                <div class="stat-item">
+                    <div class="stat-value" id="statResearch">0</div>
+                    <div class="stat-label">研究次数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statArticles">0</div>
+                    <div class="stat-label">收集文章</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statMemories">0</div>
+                    <div class="stat-label">存储记忆</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="statQueries">0</div>
+                    <div class="stat-label">问答次数</div>
+                </div>
+            </div>
+            
+            <div class="log-area" id="logArea">
+                <div class="log-entry info">[系统] 研究助手已就绪</div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // 模拟数据
+        const demoArticles = [
+            {
+                id: 'art_001',
+                title: 'AI Agent的发展现状与未来趋势',
+                url: 'https://example.com/ai-agent-trends',
+                source: '科技前沿',
+                date: '2024-01-15',
+                summary: 'AI Agent正从问答向自主执行转变，多模态融合和工具集成是主要趋势',
+                content: 'AI Agent是当前AI领域最热门的研究方向之一。与传统对话AI不同，Agent具备自主规划、工具使用和多步骤推理能力。主要发展趋势包括：1. 自主性增强：从"问答"向"自主执行"转变；2. 多模态融合：整合文本、图像、语音等多种信息；3. 长期记忆：向量数据库让Agent能够记住更多信息；4. 工具生态：与外部API和工具的深度集成。'
+            },
+            {
+                id: 'art_002',
+                title: '大语言模型在Agent系统中的应用',
+                url: 'https://example.com/llm-agent',
+                source: 'AI研究',
+                date: '2024-01-12',
+                summary: 'LLM为Agent提供推理和规划能力，但幻觉问题和安全性仍是挑战',
+                content: '大语言模型（LLM）是AI Agent的核心"大脑"。GPT-4、Claude等模型展现了强大的推理和规划能力。LLM在Agent中的关键作用：1. 任务分解：将复杂任务拆解为可执行的子步骤；2. 工具选择：判断何时应该使用何种工具；3. 自我纠错：在执行过程中发现并修正错误；4. 自然语言输出：生成人类可理解的响应。当前挑战包括幻觉问题、推理成本和安全性。'
+            },
+            {
+                id: 'art_003',
+                title: 'AI Agent在各行业的应用案例分析',
+                url: 'https://example.com/agent-cases',
+                source: '行业观察',
+                date: '2024-01-10',
+                summary: 'AI Agent在软件开发、科研、金融、医疗、教育等领域都有成功应用',
+                content: 'AI Agent正在渗透到各行各业：\n\n1. 软件开发：GitHub Copilot、Devin、自动化测试\n2. 科学研究：文献检索、实验分析、论文写作\n3. 金融服务：智能投顾、风险评估、客服自动化\n4. 医疗健康：病历分析、药物研发、患者随访\n5. 教育领域：个性化学习、智能答疑、自适应测验'
+            },
+            {
+                id: 'art_004',
+                title: '构建自己的AI Agent：技术指南',
+                url: 'https://example.com/build-agent',
+                source: '技术教程',
+                date: '2024-01-08',
+                summary: '构建AI Agent需要规划、记忆、工具、执行四大模块，推荐使用LangChain等框架',
+                content: '构建AI Agent需要以下几个核心组件：\n\n1. 规划模块（Planning）：任务分解、自我反思\n2. 记忆模块（Memory）：短期记忆、长期记忆\n3. 工具模块（Tools）：API调用、代码执行、网页浏览\n4. 执行模块（Action）：工具调用、结果处理\n\n推荐技术栈：LLM（GPT-4、Claude）、向量数据库（ChromaDB）、框架（LangChain、LlamaIndex）'
+            },
+            {
+                id: 'art_005',
+                title: 'AI Agent的伦理与安全挑战',
+                url: 'https://example.com/agent-ethics',
+                source: '深度思考',
+                date: '2024-01-05',
+                summary: 'AI Agent带来责任归属、隐私、恶意使用等挑战，需要建立伦理准则和监管机制',
+                content: '随着AI Agent变得越来越强大和自主，其带来的伦理和安全挑战日益受到关注。\n\n主要挑战：\n1. 责任归属：Agent自主决策造成损害时谁该负责？\n2. 隐私保护：Agent需要访问大量个人数据\n3. 恶意使用：自动化网络攻击、虚假信息生成\n4. 偏见与公平：Agent可能继承训练数据中的偏见\n5. 经济影响：自动化对就业市场的冲击\n\n解决方案：建立AI Agent的伦理准则、开发安全防护机制、加强监管和透明度'
+            }
+        ];
+        
+        // 状态
+        let state = {
+            researching: false,
+            articles: [],
+            memories: [],
+            reports: [],
+            qaHistory: [],
+            stats: {
+                research: 0,
+                articles: 0,
+                memories: 0,
+                queries: 0
+            }
+        };
+        
+        // 日志
+        function addLog(message, type = 'info') {
+            const logArea = document.getElementById('logArea');
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${time}] ${message}`;
+            logArea.appendChild(entry);
+            logArea.scrollTop = logArea.scrollHeight;
+        }
+        
+        // 更新流程步骤
+        function updateFlowStep(step, status) {
+            const flowStep = document.getElementById(`flow-${step}`);
+            if (flowStep) {
+                flowStep.className = `flow-step ${status}`;
+            }
+        }
+        
+        // 更新进度
+        function updateProgress(percent, text) {
+            document.getElementById('progressArea').classList.add('active');
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('progressText').textContent = text;
+        }
+        
+        // 显示文章
+        function showArticle(article, status) {
+            const list = document.getElementById('articleList');
+            const item = document.createElement('div');
+            item.className = `article-item ${status}`;
+            item.innerHTML = `
+                <div class="article-title">${article.title}</div>
+                <div class="article-meta">
+                    来源: ${article.source} | 日期: ${article.date}
+                </div>
+                <div class="article-summary">${article.summary}</div>
+            `;
+            list.appendChild(item);
+        }
+        
+        // 执行研究
+        async function startResearch() {
+            const topic = document.getElementById('topicInput').value.trim();
+            if (!topic || state.researching) return;
+            
+            state.researching = true;
+            state.articles = [];
+            state.reports = [];
+            
+            addLog(`开始研究: ${topic}`, 'info');
+            updateFlowStep(0, 'active');
+            
+            // 重置UI
+            document.getElementById('articleList').innerHTML = '';
+            document.getElementById('reportSection').classList.remove('active');
+            document.getElementById('qaSection').classList.remove('active');
+            document.getElementById('qaList').innerHTML = '';
+            
+            // 步骤0：输入主题
+            await simulateStep(500);
+            updateFlowStep(0, 'completed');
+            
+            // 步骤1：搜索资料
+            updateFlowStep(1, 'active');
+            updateProgress(20, '正在搜索相关资料...');
+            addLog(`搜索: ${topic}`, 'info');
+            await simulateStep(1000);
+            updateFlowStep(1, 'completed');
+            
+            // 步骤2：抓取内容
+            updateFlowStep(2, 'active');
+            updateProgress(40, '正在抓取文章内容...');
+            addLog(`找到 ${demoArticles.length} 篇相关文章`, 'success');
+            
+            for (let i = 0; i < demoArticles.length; i++) {
+                const article = demoArticles[i];
+                showArticle(article, 'loading');
+                await simulateStep(400);
+                showArticle(article, 'loaded');
+                state.articles.push(article);
+            }
+            updateFlowStep(2, 'completed');
+            
+            // 步骤3：存储记忆
+            updateFlowStep(3, 'active');
+            updateProgress(70, '正在存储到记忆库...');
+            addLog(`存储 ${state.articles.length} 条记忆`, 'info');
+            state.memories = state.articles.map(a => a.id);
+            state.stats.memories += state.articles.length;
+            await simulateStep(800);
+            updateFlowStep(3, 'completed');
+            
+            // 步骤4：生成报告
+            updateFlowStep(4, 'active');
+            updateProgress(85, '正在生成研究报告...');
+            const report = generateReport(topic, state.articles);
+            state.reports.push(report);
+            await simulateStep(600);
+            updateFlowStep(4, 'completed');
+            updateFlowStep(5, 'completed');
+            
+            // 完成
+            updateProgress(100, '研究完成！');
+            addLog('研究报告已生成', 'success');
+            
+            // 显示报告
+            showReport(report);
+            
+            // 显示问答
+            document.getElementById('qaSection').classList.add('active');
+            
+            // 更新统计
+            state.stats.research++;
+            state.stats.articles += state.articles.length;
+            updateStats();
+            
+            state.researching = false;
+        }
+        
+        // 生成报告
+        function generateReport(topic, articles) {
+            let overview = `## 研究概述\n\n**主题**: ${topic}\n\n`;
+            overview += `通过对${articles.length}篇相关资料的分析，我们发现该主题涉及多个关键技术和发展方向。\n\n`;
+            overview += `**主要发现**:\n`;
+            overview += `- 技术发展呈现快速迭代的趋势\n`;
+            overview += `- 应用场景不断扩展\n`;
+            overview += `- 面临安全性与伦理等挑战\n\n`;
+            
+            let sections = '';
+            articles.forEach((art, i) => {
+                sections += `### ${i+1}. ${art.title}\n\n`;
+                sections += `${art.summary}\n\n`;
+                sections += `*来源: ${art.source}*\n\n`;
+            });
+            
+            return {
+                topic,
+                overview,
+                sections,
+                generatedAt: new Date().toLocaleString()
+            };
+        }
+        
+        // 显示报告
+        function showReport(report) {
+            document.getElementById('reportSection').classList.add('active');
+            document.getElementById('reportContent').innerHTML = `
+                <div class="report-section-item">
+                    <div class="report-section-title">📋 概述</div>
+                    <pre style="white-space:pre-wrap;font-size:0.9em;color:#ccc">${report.overview}</pre>
+                </div>
+                <div class="report-section-item">
+                    <div class="report-section-title">📄 详细内容</div>
+                    <pre style="white-space:pre-wrap;font-size:0.9em;color:#ccc">${report.sections}</pre>
+                </div>
+                <div style="color:#888;font-size:0.8em;margin-top:15px">
+                    生成时间: ${report.generatedAt}
+                </div>
+            `;
+        }
+        
+        // 问答
+        async function askQuestion() {
+            const question = document.getElementById('qaInput').value.trim();
+            if (!question) return;
+            
+            document.getElementById('qaInput').value = '';
+            state.stats.queries++;
+            
+            // 添加问题到历史
+            const qaItem = document.createElement('div');
+            qaItem.className = 'qa-item';
+            qaItem.innerHTML = `<div class="qa-question">❓ ${question}</div><div class="qa-answer" id="answer-${Date.now()}">正在检索...</div>`;
+            document.getElementById('qaList').appendChild(qaItem);
+            
+            addLog(`问答: ${question.substring(0, 30)}...`, 'info');
+            
+            // 模拟RAG检索
+            await simulateStep(800);
+            
+            // 找最相关的文章
+            const relevant = state.articles[0] || null;
+            let answer;
+            
+            if (relevant) {
+                answer = `根据研究资料分析：
+
+${relevant.summary}
+
+**参考来源**: ${relevant.source} - ${relevant.title}`;
+            } else {
+                answer = '抱歉，目前没有相关的研究资料来回答这个问题。请先执行研究任务。';
+            }
+            
+            qaItem.querySelector('.qa-answer').textContent = answer;
+            addLog('回答已生成', 'success');
+            updateStats();
+        }
+        
+        // 更新统计
+        function updateStats() {
+            document.getElementById('statResearch').textContent = state.stats.research;
+            document.getElementById('statArticles').textContent = state.stats.articles;
+            document.getElementById('statMemories').textContent = state.stats.memories;
+            document.getElementById('statQueries').textContent = state.stats.queries;
+        }
+        
+        // 重置
+        function resetAll() {
+            state = {
+                researching: false,
+                articles: [],
+                memories: [],
+                reports: [],
+                qaHistory: [],
+                stats: { research: 0, articles: 0, memories: 0, queries: 0 }
+            };
+            
+            document.getElementById('articleList').innerHTML = '';
+            document.getElementById('reportSection').classList.remove('active');
+            document.getElementById('qaSection').classList.remove('active');
+            document.getElementById('qaList').innerHTML = '';
+            document.getElementById('progressArea').classList.remove('active');
+            
+            for (let i = 0; i < 6; i++) {
+                updateFlowStep(i, '');
+            }
+            
+            updateStats();
+            addLog('系统已重置', 'warning');
+        }
+        
+        // 模拟步骤
+        function simulateStep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+        
+        // 键盘事件
+        function handleEnter(e) {
+            if (e.key === 'Enter') startResearch();
+        }
+        
+        function handleQAEnter(e) {
+            if (e.key === 'Enter') askQuestion();
+        }
+    </script>
+</body>
+</html>

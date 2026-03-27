@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 8: Tool Agent 理论演示</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body {
+      background: linear-gradient(135deg, #0a0a0f 0%, #1a1a2e 100%);
+      min-height: 100vh;
+      padding: 2rem;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    h1 {
+      color: #00d4ff;
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+    .tool-card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(0,212,255,0.3);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .tool-name {
+      color: #00ff88;
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+    .tool-desc {
+      color: #a0a0a0;
+      margin-bottom: 1rem;
+    }
+    .tool-params {
+      background: rgba(0,0,0,0.3);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+    .param {
+      display: flex;
+      justify-content: space-between;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .param:last-child {
+      border-bottom: none;
+    }
+    .param-name {
+      color: #ffaa00;
+      font-family: monospace;
+    }
+    .param-type {
+      color: #888;
+      font-size: 0.9rem;
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      margin-right: 0.5rem;
+    }
+    .badge-required {
+      background: rgba(255,68,68,0.2);
+      color: #ff4444;
+    }
+    .badge-optional {
+      background: rgba(68,255,68,0.2);
+      color: #44ff44;
+    }
+    .flow-diagram {
+      background: rgba(0,0,0,0.4);
+      border-radius: 12px;
+      padding: 2rem;
+      margin: 2rem 0;
+    }
+    .flow-step {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      margin: 0.5rem 0;
+      background: rgba(0,212,255,0.1);
+      border-left: 3px solid #00d4ff;
+    }
+    .arrow {
+      text-align: center;
+      color: #00d4ff;
+      font-size: 1.5rem;
+    }
+    .schema-example {
+      background: #1e1e1e;
+      border-radius: 8px;
+      padding: 1rem;
+      overflow-x: auto;
+    }
+    .schema-example pre {
+      margin: 0;
+      color: #d4d4d4;
+    }
+    .keyword { color: #569cd6; }
+    .string { color: #ce9178; }
+    .number { color: #b5cea8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔧 Day 8: Tool Agent 理论演示</h1>
+    
+    <div class="flow-diagram">
+      <h2 style="color: #00d4ff; margin-bottom: 1rem;">Tool Agent 工作流程</h2>
+      <div class="flow-step">
+        <span>👤 用户提问："北京今天天气怎么样？"</span>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="flow-step">
+        <span>🧠 LLM 分析意图 → 选择工具 <code style="color:#ffaa00">get_weather</code></span>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="flow-step">
+        <span>📞 执行 Tool Call: <code>get_weather(city="北京")</code></span>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="flow-step">
+        <span>📊 获取结果: <code>{temp: 18, condition: "晴"}</code></span>
+      </div>
+      <div class="arrow">↓</div>
+      <div class="flow-step">
+        <span>💬 LLM 组织回复："北京今天晴，气温18°C..."</span>
+      </div>
+    </div>
+
+    <h2 style="color: #00ff88; margin: 2rem 0 1rem;">可用工具列表</h2>
+    
+    <div class="tool-card">
+      <div class="tool-name">🌤️ get_weather</div>
+      <div class="tool-desc">获取指定城市的当前天气信息，包括温度、湿度、风速和天气状况。</div>
+      <div class="tool-params">
+        <div class="param">
+          <span class="param-name">city</span>
+          <span>
+            <span class="badge badge-required">必填</span>
+            <span class="param-type">string</span>
+          </span>
+        </div>
+        <div class="param">
+          <span class="param-name">unit</span>
+          <span>
+            <span class="badge badge-optional">可选</span>
+            <span class="param-type">enum: celsius/fahrenheit</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-name">🔍 search_code</div>
+      <div class="tool-desc">在代码库或互联网上搜索与关键词相关的代码示例和文档。</div>
+      <div class="tool-params">
+        <div class="param">
+          <span class="param-name">query</span>
+          <span>
+            <span class="badge badge-required">必填</span>
+            <span class="param-type">string</span>
+          </span>
+        </div>
+        <div class="param">
+          <span class="param-name">language</span>
+          <span>
+            <span class="badge badge-optional">可选</span>
+            <span class="param-type">string (默认: python)</span>
+          </span>
+        </div>
+        <div class="param">
+          <span class="param-name">max_results</span>
+          <span>
+            <span class="badge badge-optional">可选</span>
+            <span class="param-type">integer (默认: 5)</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-name">🧮 calculate</div>
+      <div class="tool-desc">执行数学表达式计算，支持加减乘除和常见数学函数。</div>
+      <div class="tool-params">
+        <div class="param">
+          <span class="param-name">expression</span>
+          <span>
+            <span class="badge badge-required">必填</span>
+            <span class="param-type">string</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-card">
+      <div class="tool-name">📰 get_news</div>
+      <div class="tool-desc">获取指定类别的最新新闻资讯。</div>
+      <div class="tool-params">
+        <div class="param">
+          <span class="param-name">category</span>
+          <span>
+            <span class="badge badge-optional">可选</span>
+            <span class="param-type">enum: tech/business/entertainment/sports</span>
+          </span>
+        </div>
+        <div class="param">
+          <span class="param-name">max_results</span>
+          <span>
+            <span class="badge badge-optional">可选</span>
+            <span class="param-type">integer (默认: 5)</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <h2 style="color: #ffaa00; margin: 2rem 0 1rem;">Tool Schema 示例</h2>
+    <div class="schema-example">
+      <pre><code><span class="string">{
+  "type": "function",
+  "function": {
+    "name": "get_weather",
+    "description": "获取指定城市的当前天气信息",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "city": {
+          "type": "string",
+          "description": "城市名称，如"北京"、"上海""
+        },
+        "unit": {
+          "type": "string",
+          "enum": ["celsius", "fahrenheit"],
+          "description": "温度单位"
+        }
+      },
+      "required": ["city"]
+    }
+  }
+}</span></code></pre>
+    </div>
+
+    <h2 style="color: #ff6b6b; margin: 2rem 0 1rem;">⚠️ 常见错误</h2>
+    <div class="tool-card" style="border-color: rgba(255,107,107,0.5);">
+      <div class="tool-name" style="color: #ff6b6b;">错误1: 缺少必填参数</div>
+      <div class="tool-desc">调用 <code style="color:#ffaa00">get_weather()</code> 时没有提供 <code style="color:#ffaa00">city</code> 参数</div>
+    </div>
+    <div class="tool-card" style="border-color: rgba(255,107,107,0.5);">
+      <div class="tool-name" style="color: #ff6b6b;">错误2: 枚举值不在范围内</div>
+      <div class="tool-desc">提供的 <code style="color:#ffaa00">unit</code> 值不是 "celsius" 或 "fahrenheit"</div>
+    </div>
+    <div class="tool-card" style="border-color: rgba(255,107,107,0.5);">
+      <div class="tool-name" style="color: #ff6b6b;">错误3: 工具不存在</div>
+      <div class="tool-desc">LLM 幻觉了一个不存在的工具名称</div>
+    </div>
+
+    <div style="text-align: center; margin-top: 3rem; color: #666;">
+      <p>💡 提示：在实际应用中，这些工具会连接到真实的 API 服务</p>
+      <p>👉 下一节：Day 9 - Tool Agent 实战</p>
+    </div>
+  </div>
+</body>
+</html>

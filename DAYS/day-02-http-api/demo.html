@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 2 Demo: HTTP API | 21天AI Agent课程</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0a0f; color: #e0e0e0; font-family: 'Space Grotesk', sans-serif; min-height: 100vh; padding: 2rem; }
+    .demo-wrapper { max-width: 900px; margin: 0 auto; }
+    .demo-header { text-align: center; margin-bottom: 2rem; }
+    .demo-header h1 { font-size: 1.5rem; margin-bottom: 0.5rem; background: linear-gradient(135deg, #00d4ff, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .demo-header p { color: #888; font-size: 0.9rem; }
+    .tool-selector { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; flex-wrap: wrap; }
+    .tool-btn { padding: 0.6rem 1.2rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; color: #888; cursor: pointer; font-family: 'Space Grotesk', sans-serif; font-size: 0.85rem; transition: all 0.2s; }
+    .tool-btn:hover, .tool-btn.active { border-color: #00d4ff; color: #00d4ff; }
+    .request-builder { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 1.5rem; margin-bottom: 1.5rem; }
+    .request-builder h3 { font-size: 0.9rem; color: #888; margin-bottom: 1rem; }
+    .method-url { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    .method-select { background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); border-radius: 8px; padding: 0.75rem; color: #00d4ff; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+    .url-input { flex: 1; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 0.75rem; color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; outline: none; }
+    .url-input:focus { border-color: #00d4ff; }
+    .send-btn { padding: 0.75rem 1.5rem; background: linear-gradient(135deg, #00d4ff, #7c3aed); border: none; border-radius: 8px; color: white; cursor: pointer; font-family: 'Space Grotesk', sans-serif; font-weight: 600; }
+    .send-btn:hover { opacity: 0.9; }
+    .response-panel { background: #0d0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; overflow: hidden; }
+    .response-header { display: flex; align-items: center; justify-content: space-between; padding: 0.75rem 1rem; background: rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .response-header span { font-size: 0.8rem; color: #888; font-family: 'JetBrains Mono', monospace; }
+    .status-badge { padding: 0.25rem 0.75rem; border-radius: 100px; font-size: 0.75rem; font-weight: 600; }
+    .status-badge.success { background: rgba(39,202,64,0.15); color: #27ca40; }
+    .status-badge.error { background: rgba(224,108,117,0.15); color: #e06c75; }
+    .response-body { padding: 1rem; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; line-height: 1.8; max-height: 400px; overflow-y: auto; white-space: pre-wrap; color: #a6accd; }
+    .preset-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.5rem; margin-top: 1rem; }
+    .preset-btn { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 0.75rem; text-align: left; cursor: pointer; transition: all 0.2s; font-family: 'Space Grotesk', sans-serif; }
+    .preset-btn:hover { border-color: #00d4ff; background: rgba(0,212,255,0.05); }
+    .preset-btn .name { font-size: 0.85rem; color: #fff; margin-bottom: 0.25rem; }
+    .preset-btn .desc { font-size: 0.7rem; color: #888; }
+  </style>
+</head>
+<body>
+  <div class="demo-wrapper">
+    <div class="demo-header">
+      <h1>🌐 HTTP API 调用器</h1>
+      <p>Day 2: Agent的工具调用基础 — 选择预设请求或自定义发送</p>
+    </div>
+
+    <div class="request-builder">
+      <h3>📡 构建HTTP请求</h3>
+      <div class="method-url">
+        <select class="method-select" id="methodSelect">
+          <option value="GET">GET</option>
+          <option value="POST">POST</option>
+          <option value="PUT">PUT</option>
+          <option value="DELETE">DELETE</option>
+        </select>
+        <input type="text" class="url-input" id="urlInput" placeholder="输入API URL..." value="https://jsonplaceholder.typicode.com/users/1">
+        <button class="send-btn" onclick="sendRequest()">发送</button>
+      </div>
+
+      <div class="preset-buttons">
+        <div class="preset-btn" onclick="loadPreset('GET', 'https://jsonplaceholder.typicode.com/users/1', 'GET')">
+          <div class="name">📄 GET User</div>
+          <div class="desc">获取单个用户信息</div>
+        </div>
+        <div class="preset-btn" onclick="loadPreset('GET', 'https://jsonplaceholder.typicode.com/posts?_limit=3', 'GET')">
+          <div class="name">📚 GET Posts</div>
+          <div class="desc">获取文章列表</div>
+        </div>
+        <div class="preset-btn" onclick="loadPreset('GET', 'https://wttr.in/Beijing?format=j1', 'GET')">
+          <div class="name">🌤️ Weather API</div>
+          <div class="desc">查询北京天气</div>
+        </div>
+        <div class="preset-btn" onclick="loadPreset('POST', 'https://jsonplaceholder.typicode.com/posts', 'POST')">
+          <div class="name">➕ POST Create</div>
+          <div class="desc">创建新文章</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="response-panel">
+      <div class="response-header">
+        <span id="responseUrl">等待发送请求...</span>
+        <span class="status-badge" id="statusBadge">—</span>
+      </div>
+      <div class="response-body" id="responseBody">响应内容将显示在这里...</div>
+    </div>
+  </div>
+
+  <script>
+    const methodSelect = document.getElementById('methodSelect');
+    const urlInput = document.getElementById('urlInput');
+    const responseUrl = document.getElementById('responseUrl');
+    const responseBody = document.getElementById('responseBody');
+    const statusBadge = document.getElementById('statusBadge');
+
+    function loadPreset(method, url) {
+      methodSelect.value = method;
+      urlInput.value = url;
+      responseBody.textContent = '准备发送...';
+      statusBadge.textContent = '—';
+      statusBadge.className = 'status-badge';
+    }
+
+    async function sendRequest() {
+      const method = methodSelect.value;
+      const url = urlInput.value.trim();
+
+      if (!url) {
+        responseBody.textContent = '请输入URL';
+        return;
+      }
+
+      responseUrl.textContent = `${method} ${url}`;
+      statusBadge.textContent = '...';
+      statusBadge.className = 'status-badge';
+      responseBody.textContent = '发送中...';
+
+      try {
+        const options = {
+          method: method,
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' }
+        };
+
+        if (method === 'POST' || method === 'PUT') {
+          options.body = JSON.stringify({ title: 'Demo Post', body: 'This is a demo', userId: 1 });
+        }
+
+        const startTime = performance.now();
+        const response = await fetch(url, options);
+        const elapsed = Math.round(performance.now() - startTime);
+
+        let data;
+        const contentType = response.headers.get('content-type');
+        if (contentType && contentType.includes('application/json')) {
+          data = await response.json();
+          data = JSON.stringify(data, null, 2);
+        } else {
+          data = await response.text();
+        }
+
+        statusBadge.textContent = `${response.status} (${elapsed}ms)`;
+        statusBadge.className = `status-badge ${response.ok ? 'success' : 'error'}`;
+        responseBody.textContent = data;
+
+      } catch (error) {
+        statusBadge.textContent = 'Error';
+        statusBadge.className = 'status-badge error';
+        responseBody.textContent = `请求失败: ${error.message}`;
+      }
+    }
+  </script>
+</body>
+</html>

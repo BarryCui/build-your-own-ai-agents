@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Day 3 Demo: JSON | 21天AI Agent课程</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0a0f; color: #e0e0e0; font-family: 'Space Grotesk', sans-serif; padding: 2rem; min-height: 100vh; }
+    .demo-wrapper { max-width: 800px; margin: 0 auto; }
+    .demo-header { text-align: center; margin-bottom: 2rem; }
+    .demo-header h1 { font-size: 1.5rem; background: linear-gradient(135deg, #00d4ff, #7c3aed); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .demo-header p { color: #888; margin-top: 0.5rem; }
+    .json-input, .json-output { background: #0d0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 12px; padding: 1.25rem; font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; }
+    .json-input textarea { width: 100%; background: transparent; border: none; color: #e0e0e0; font-family: inherit; font-size: inherit; resize: vertical; min-height: 200px; outline: none; }
+    .json-output { min-height: 200px; overflow: auto; white-space: pre-wrap; }
+    .controls { display: flex; gap: 0.5rem; margin: 1rem 0; flex-wrap: wrap; }
+    .btn { padding: 0.75rem 1.5rem; border: none; border-radius: 8px; cursor: pointer; font-family: 'Space Grotesk', sans-serif; font-weight: 600; transition: all 0.2s; }
+    .btn-primary { background: linear-gradient(135deg, #00d4ff, #7c3aed); color: white; }
+    .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-secondary { background: rgba(255,255,255,0.1); color: #fff; }
+    .btn-secondary:hover { background: rgba(255,255,255,0.15); }
+    .validation-result { margin-top: 1rem; padding: 1rem; border-radius: 8px; font-size: 0.85rem; }
+    .validation-result.success { background: rgba(39,202,64,0.1); border: 1px solid rgba(39,202,64,0.3); color: #27ca40; }
+    .validation-result.error { background: rgba(224,108,117,0.1); border: 1px solid rgba(224,108,117,0.3); color: #e06c75; }
+    .section-title { font-size: 0.9rem; color: #888; margin-bottom: 0.5rem; }
+    .format-options { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+    .format-btn { padding: 0.5rem 1rem; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; color: #888; cursor: pointer; font-size: 0.8rem; }
+    .format-btn:hover, .format-btn.active { border-color: #00d4ff; color: #00d4ff; }
+  </style>
+</head>
+<body>
+  <div class="demo-wrapper">
+    <div class="demo-header">
+      <h1>📋 JSON 数据处理器</h1>
+      <p>Day 3: Agent的思考语言 — 验证、格式化、解析JSON</p>
+    </div>
+
+    <div>
+      <div class="section-title">输入 JSON:</div>
+      <div class="json-input">
+        <textarea id="jsonInput" placeholder='{"name": "小明", "age": 25, "scores": [95, 88, 92]}'></textarea>
+      </div>
+
+      <div class="format-options">
+        <button class="format-btn active" onclick="setFormat('validate')">验证</button>
+        <button class="format-btn" onclick="setFormat('format')">格式化</button>
+        <button class="format-btn" onclick="setFormat('minify')">压缩</button>
+        <button class="format-btn" onclick="setFormat('tree')">树形视图</button>
+      </div>
+
+      <div class="controls">
+        <button class="btn btn-primary" onclick="processJson()">处理</button>
+        <button class="btn btn-secondary" onclick="loadSample()">加载示例</button>
+        <button class="btn btn-secondary" onclick="clearAll()">清空</button>
+      </div>
+
+      <div id="validationResult"></div>
+
+      <div style="margin-top: 1rem;">
+        <div class="section-title">输出:</div>
+        <div class="json-output" id="jsonOutput">输出结果...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentMode = 'validate';
+
+    function setFormat(mode) {
+      currentMode = mode;
+      document.querySelectorAll('.format-btn').forEach(b => b.classList.remove('active'));
+      event.target.classList.add('active');
+    }
+
+    function processJson() {
+      const input = document.getElementById('jsonInput').value.trim();
+      const output = document.getElementById('jsonOutput');
+      const validation = document.getElementById('validationResult');
+
+      if (!input) {
+        output.textContent = '请输入JSON';
+        return;
+      }
+
+      try {
+        const parsed = JSON.parse(input);
+
+        if (currentMode === 'validate') {
+          output.textContent = JSON.stringify(parsed, null, 2);
+          validation.className = 'validation-result success';
+          validation.textContent = '✅ JSON格式正确！';
+        } else if (currentMode === 'format') {
+          output.textContent = JSON.stringify(parsed, null, 2);
+          validation.className = 'validation-result success';
+          validation.textContent = '✅ 已格式化！';
+        } else if (currentMode === 'minify') {
+          output.textContent = JSON.stringify(parsed);
+          validation.className = 'validation-result success';
+          validation.textContent = '✅ 已压缩！';
+        } else if (currentMode === 'tree') {
+          output.textContent = toTreeView(parsed);
+          validation.className = 'validation-result success';
+          validation.textContent = '✅ 树形视图！';
+        }
+      } catch (e) {
+        output.textContent = '';
+        validation.className = 'validation-result error';
+        validation.textContent = '❌ JSON格式错误: ' + e.message;
+      }
+    }
+
+    function toTreeView(obj, indent = 0) {
+      let result = '';
+      const spaces = '  '.repeat(indent);
+      for (const [key, value] of Object.entries(obj)) {
+        const type = Array.isArray(value) ? 'array' : typeof value;
+        const color = type === 'object' ? '#7c3aed' : type === 'array' ? '#f472b6' : type === 'string' ? '#98c379' : type === 'number' ? '#d19a66' : type === 'boolean' ? '#c678dd' : '#888';
+        if (typeof value === 'object' && value !== null) {
+          result += `${spaces}📁 ${key}:\n${toTreeView(Array.isArray(value) ? value.reduce((acc, _, i) => ({...acc, [i]: value[i]}), {}) : value, indent + 1)}`;
+        } else {
+          result += `${spaces}🔹 ${key}: ${JSON.stringify(value)}\n`;
+        }
+      }
+      return result;
+    }
+
+    function loadSample() {
+      document.getElementById('jsonInput').value = JSON.stringify({
+        "agent": "小智",
+        "version": "1.0",
+        "capabilities": ["对话", "搜索", "计算"],
+        "config": { "temperature": 0.7, "max_tokens": 500 },
+        "active": true
+      }, null, 2);
+    }
+
+    function clearAll() {
+      document.getElementById('jsonInput').value = '';
+      document.getElementById('jsonOutput').textContent = '输出结果...';
+      document.getElementById('validationResult').textContent = '';
+    }
+  </script>
+</body>
+</html>

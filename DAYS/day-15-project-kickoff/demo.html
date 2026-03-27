@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Day 15 - 项目选择 | AI Agent 21天修炼</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .subtitle {
+            color: #94a3b8;
+            font-size: 1.1em;
+        }
+        
+        .progress-bar {
+            background: rgba(255,255,255,0.1);
+            border-radius: 20px;
+            padding: 3px;
+            margin: 20px auto;
+            max-width: 400px;
+        }
+        
+        .progress-fill {
+            background: linear-gradient(90deg, #00d4ff, #7c3aed);
+            height: 20px;
+            border-radius: 20px;
+            width: 71%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        
+        .project-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .project-card:hover {
+            background: rgba(255,255,255,0.1);
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        
+        .project-card.selected {
+            border-color: #00d4ff;
+            background: rgba(0,212,255,0.1);
+        }
+        
+        .project-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--card-color), transparent);
+        }
+        
+        .project-icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+        
+        .project-name {
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #fff;
+        }
+        
+        .project-desc {
+            color: #94a3b8;
+            font-size: 0.9em;
+            line-height: 1.5;
+            margin-bottom: 15px;
+        }
+        
+        .project-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        
+        .tag {
+            background: rgba(255,255,255,0.1);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            color: #00d4ff;
+        }
+        
+        .project-details {
+            background: rgba(0,0,0,0.3);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            display: none;
+        }
+        
+        .project-details.visible {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .detail-section {
+            margin-bottom: 15px;
+        }
+        
+        .detail-title {
+            color: #00d4ff;
+            font-weight: bold;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .detail-content {
+            color: #cbd5e1;
+            line-height: 1.6;
+        }
+        
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        
+        .tech-item {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.85em;
+        }
+        
+        .selected-info {
+            background: rgba(0,212,255,0.1);
+            border: 1px solid #00d4ff;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 30px;
+            text-align: center;
+        }
+        
+        .selected-info h3 {
+            color: #00d4ff;
+            margin-bottom: 10px;
+        }
+        
+        .confirm-btn {
+            background: linear-gradient(135deg, #00d4ff, #7c3aed);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 30px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: all 0.3s ease;
+        }
+        
+        .confirm-btn:hover {
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(0,212,255,0.4);
+        }
+        
+        .confirm-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        footer {
+            text-align: center;
+            margin-top: 40px;
+            color: #64748b;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🏆 选择你的毕业项目</h1>
+            <p class="subtitle">Week 3 - Production & Launch</p>
+            <div class="progress-bar">
+                <div class="progress-fill">Day 15/21 (71%)</div>
+            </div>
+        </header>
+        
+        <div class="projects-grid" id="projectsGrid">
+            <!-- Project cards will be inserted here -->
+        </div>
+        
+        <div class="selected-info" id="selectedInfo" style="display: none;">
+            <h3>🎯 已选择项目</h3>
+            <p id="selectedName"></p>
+            <p id="selectedDesc" style="color: #94a3b8; margin-top: 10px;"></p>
+            <button class="confirm-btn" onclick="confirmSelection()">确认选择此项目 →</button>
+        </div>
+        
+        <footer>
+            <p>💡 点击卡片查看详情，点击确认按钮锁定你的毕业项目</p>
+            <p style="margin-top: 10px;">课程进度：███████████████████████░░░░░░░░░ 71%</p>
+        </footer>
+    </div>
+    
+    <script>
+        const projects = [
+            {
+                id: 1,
+                name: "🤖 智能客服机器人",
+                icon: "🤖",
+                color: "#00d4ff",
+                desc: "基于RAG的智能客服，支持多轮对话、知识库检索、情感分析",
+                tags: ["RAG", "向量数据库", "多轮对话", "情感分析"],
+                details: {
+                    core: "构建一个能够理解上下文、从知识库检索答案、感知用户情绪的智能客服系统",
+                    features: [
+                        "多轮对话管理（记住上下文）",
+                        "RAG知识库检索（向量相似度匹配）",
+                        "情感分析（识别用户情绪）",
+                        "答案生成（RAG + LLM）"
+                    ],
+                    tech: ["LangChain", "ChromaDB", "FastAPI", "OpenAI"],
+                    difficulty: "⭐⭐⭐ 中等",
+                    suitable: "对客服、电商、教育等领域有兴趣的同学"
+                }
+            },
+            {
+                id: 2,
+                name: "📚 自动化研究助手",
+                icon: "📚",
+                color: "#10b981",
+                desc: "多源搜索+摘要+报告生成，自动化学术和商业研究流程",
+                tags: ["多源搜索", "摘要生成", "报告生成", "API集成"],
+                details: {
+                    core: "构建一个能够自动搜索多个来源、提取关键信息、生成结构化报告的研究工具",
+                    features: [
+                        "多源搜索（Google、ArXiv、Wikipedia）",
+                        "信息摘要（自动提取关键信息）",
+                        "报告生成（结构化Markdown输出）",
+                        "引用追踪和来源管理"
+                    ],
+                    tech: ["SerpAPI", "LangChain", "python-docx", "ArXiv API"],
+                    difficulty: "⭐⭐⭐⭐ 较高",
+                    suitable: "研究人员、学生、分析师"
+                }
+            },
+            {
+                id: 3,
+                name: "🔍 代码审查Agent",
+                icon: "🔍",
+                color: "#f59e0b",
+                desc: "GitHub PR分析+Bug识别+优化建议，自动化代码质量把控",
+                tags: ["GitHub API", "Bug检测", "代码分析", "AST"],
+                details: {
+                    core: "构建一个能够自动接入GitHub PR、分析代码问题、给出优化建议的审查工具",
+                    features: [
+                        "GitHub PR自动拉取",
+                        "Bug和漏洞识别（静态分析 + LLM）",
+                        "优化建议（性能、安全、可读性）",
+                        "审查报告自动生成"
+                    ],
+                    tech: ["GitHub API", "AST分析", "Pylint", "LangChain"],
+                    difficulty: "⭐⭐⭐⭐ 较高",
+                    suitable: "有编程基础，想打造开发者效率工具"
+                }
+            },
+            {
+                id: 4,
+                name: "📅 个人日程管家",
+                icon: "📅",
+                color: "#ec4899",
+                desc: "NLU+日历API+长期记忆，打造个人智能助手",
+                tags: ["NLU", "日历API", "长期记忆", "意图识别"],
+                details: {
+                    core: "构建一个能理解自然语言、管理日历、记住用户偏好的智能日程管家",
+                    features: [
+                        "自然语言解析（NLU意图识别）",
+                        "日历API集成（Google Calendar）",
+                        "长期记忆（ChromaDB存储偏好）",
+                        "冲突检测和智能建议"
+                    ],
+                    tech: ["Rasa NLU", "Google Calendar API", "ChromaDB", "FastAPI"],
+                    difficulty: "⭐⭐⭐ 中等",
+                    suitable: "对NLU和对话系统感兴趣的同学"
+                }
+            },
+            {
+                id: 5,
+                name: "🌐 多Agent协作系统",
+                icon: "🌐",
+                color: "#8b5cf6",
+                desc: "规划+执行+审核Agent协作，Multi-Agent系统设计",
+                tags: ["Multi-Agent", "Agent编排", "工作流", "协作"],
+                details: {
+                    core: "构建一个模拟真实团队的多Agent系统，包含规划、执行、审核三种角色的协作",
+                    features: [
+                        "规划Agent（任务分解和计划制定）",
+                        "执行Agent（调用工具完成具体任务）",
+                        "审核Agent（检查结果并提出建议）",
+                        "自动迭代优化（循环直到达标）"
+                    ],
+                    tech: ["LangChain Agents", "AutoGen", "CrewAI", "FastAPI"],
+                    difficulty: "⭐⭐⭐⭐⭐ 最高",
+                    suitable: "想深入理解Agent架构，有一定基础的开发者"
+                }
+            }
+        ];
+        
+        let selectedProject = null;
+        
+        function renderProjects() {
+            const grid = document.getElementById('projectsGrid');
+            grid.innerHTML = projects.map(project => `
+                <div class="project-card" id="project-${project.id}" onclick="selectProject(${project.id})">
+                    <div class="project-icon">${project.icon}</div>
+                    <div class="project-name">${project.name}</div>
+                    <div class="project-desc">${project.desc}</div>
+                    <div class="project-tags">
+                        ${project.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                    </div>
+                    
+                    <div class="project-details" id="details-${project.id}">
+                        <div class="detail-section">
+                            <div class="detail-title">🎯 核心目标</div>
+                            <div class="detail-content">${project.details.core}</div>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <div class="detail-title">✨ 主要功能</div>
+                            <div class="detail-content">
+                                <ul style="margin-left: 20px;">
+                                    ${project.details.features.map(f => `<li>${f}</li>`).join('')}
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <div class="detail-title">🛠️ 技术栈</div>
+                            <div class="tech-stack">
+                                ${project.details.tech.map(t => `<span class="tech-item">${t}</span>`).join('')}
+                            </div>
+                        </div>
+                        
+                        <div class="detail-section">
+                            <div class="detail-title">📊 难度</div>
+                            <div class="detail-content">${project.details.difficulty} | ${project.details.suitable}</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function selectProject(id) {
+            const project = projects.find(p => p.id === id);
+            
+            // Toggle details visibility
+            const details = document.getElementById(`details-${id}`);
+            const wasVisible = details.classList.contains('visible');
+            
+            // Hide all details
+            document.querySelectorAll('.project-details').forEach(d => d.classList.remove('visible'));
+            document.querySelectorAll('.project-card').forEach(c => c.classList.remove('selected'));
+            
+            // Toggle selected
+            if (!wasVisible) {
+                details.classList.add('visible');
+                document.getElementById(`project-${id}`).classList.add('selected');
+                selectedProject = project;
+                
+                // Show selection info
+                document.getElementById('selectedInfo').style.display = 'block';
+                document.getElementById('selectedName').textContent = project.icon + ' ' + project.name;
+                document.getElementById('selectedDesc').textContent = project.desc;
+            } else {
+                selectedProject = null;
+                document.getElementById('selectedInfo').style.display = 'none';
+            }
+        }
+        
+        function confirmSelection() {
+            if (!selectedProject) return;
+            
+            const btn = document.querySelector('.confirm-btn');
+            btn.textContent = '✅ 已确认！';
+            btn.disabled = true;
+            btn.style.background = '#10b981';
+            
+            // Show completion message
+            setTimeout(() => {
+                alert(`🎉 恭喜你选择了「${selectedProject.name}」！\n\n接下来请查看 Day 15 README 完成项目 Proposal，然后开始你的 14 天开发冲刺！`);
+            }, 300);
+        }
+        
+        // Initialize
+        renderProjects();
+    </script>
+</body>
+</html>
